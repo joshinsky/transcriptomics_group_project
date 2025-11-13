@@ -7,3 +7,9 @@ format: html
 load(file='/home/projects/22140/exam_data/exam_functions.Rdata')
 ```
 
+```{r}
+#| warning: false
+GSE173955 <- loadIsoformCountMatrix("GSE173955")
+GSE95587 <- loadIsoformCountMatrix("GSE95587")
+```
+
