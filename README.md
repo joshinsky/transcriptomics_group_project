@@ -16,10 +16,10 @@ raw data should be stored [here](res/raw_data/)
 6.  assigning biological funciton to the clusters
 7.  P-value integration
 
-> Person 1:
+Person 1:
 Data preparation: Extracting metadata from sample description and assigning groups to samples (condition)
 
-> Person 2: 
+Person 2: 
 Deseq and Dexseq analysis
 Note: Age and Gender will be confounders
 
@@ -36,17 +36,17 @@ Dexseq Func inputs:
 3. Isoform Information
 Output: dexseq result object
 
-> Person 3:
+Person 3
 P-value integration (intra-dataset) using Fisher's method
 Input: deseq and Dexseq results
 Outpit: Dataframe with: GeneID, pvalue_DESeq2, pvalue_DEXseq, padj_DESeq2, padj_DEXseq, integrated_pvalue, integrated_padj 
 
-> Person 4:
+Person 4
 Virtual pull-down + filtering of the same
 Inputs: PPI networks, seed nodes, filtering threshold
 Output: Subgraph
 
-> Person 5:
+Person 5
 Clustering + FCS + assign biological functions
 Input: subgraph (for clustering), named vector, scoretype ("std" or "pos")
 Output: Clusters, FCS results
