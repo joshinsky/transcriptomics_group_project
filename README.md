@@ -15,3 +15,17 @@ raw data should be stored [here](res/raw_data/)
 5.  functional class scoring
 6.  assigning biological funciton to the clusters
 7.  P value integration
+
+Person 1:
+> Data preparation: Extracting metadata from sample description and assigning groups to samples (condition)
+
+Person 2: Deseq analysis
+
+Person 3: Dexseq analysis
+
+Person 4: Virtual pullowdn + filtering of the same
+
+Person 5: Clustering + FCS
+
+> meet next week and assign next tasks
+> p value integration on hold - not to be done now. 
