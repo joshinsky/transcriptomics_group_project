@@ -20,9 +20,9 @@ Person 1:
 Data preparation: Extracting metadata from sample description and assigning groups to samples (condition)
 
 Person 2: 
-Deseq and Dexseq analysis
-Note: Age and Gender will be confounders
-
+Deseq and Dexseq analysis <br/>
+Note: Age and Gender will be confounders <br/>
+ <br/>
 Deseq Func Inputs:
 > Note: Remember to group by gene and sum the expression for each isoform (gene-level analysis)
 1. count matrix
@@ -35,21 +35,21 @@ Dexseq Func inputs:
 2. metadata table
 3. Isoform Information
 Output: dexseq result object
-
-Person 3
-P-value integration (intra-dataset) using Fisher's method
-Input: deseq and Dexseq results
-Outpit: Dataframe with: GeneID, pvalue_DESeq2, pvalue_DEXseq, padj_DESeq2, padj_DEXseq, integrated_pvalue, integrated_padj 
-
-Person 4
-Virtual pull-down + filtering of the same
-Inputs: PPI networks, seed nodes, filtering threshold
-Output: Subgraph
-
-Person 5
-Clustering + FCS + assign biological functions
-Input: subgraph (for clustering), named vector, scoretype ("std" or "pos")
-Output: Clusters, FCS results
-
-Meet next week and assign next tasks
-p value integration between datasets on hold for now
+ <br/>
+Person 3 <br/>
+P-value integration (intra-dataset) using Fisher's method <br/>
+Input: deseq and Dexseq results <br/>
+Outpit: Dataframe with: GeneID, pvalue_DESeq2, pvalue_DEXseq, padj_DESeq2, padj_DEXseq, integrated_pvalue, integrated_padj  <br/>
+ <br/>
+Person 4 <br/>
+Virtual pull-down + filtering of the same <br/>
+Inputs: PPI networks, seed nodes, filtering threshold <br/>
+Output: Subgraph <br/>
+ <br/>
+Person 5 <br/>
+Clustering + FCS + assign biological functions  <br/>
+Input: subgraph (for clustering), named vector, scoretype ("std" or "pos") <br/>
+Output: Clusters, FCS results <br/>
+ <br/>
+Meet next week and assign next tasks <br/>
+p value integration between datasets on hold for now <br/>
