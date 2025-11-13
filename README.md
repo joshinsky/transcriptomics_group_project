@@ -1,6 +1,6 @@
 # SystemsBio_Project_AD
 
-raw data should be stored [here](data/raw_data/)
+raw data should be stored [here](res/raw_data/)
 
 1-6 sep for each dataset
 
