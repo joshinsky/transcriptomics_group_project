@@ -77,6 +77,9 @@ GSE95587_full <- GSE95587_meta |>
   # mutate(patient_id = sample, .after = sample) |>
   select(-study_id) |> 
   type_convert()
+
+
+
 ```
 
 ### convert format to fit other dataset
@@ -87,8 +90,9 @@ GSE95587_meta_clean <- GSE95587_full |>
     Sex == "F" ~ "FEMALE",
     Sex == "M" ~ "MALE"),
     condition  = `Groups (manually annotated by you, e.g. "healtht", "Tumor" etc)`,
-    age = `age at death`) |> 
-  select(sample, condition, gender, age)
+    age = `age at death`,
+    braak_score = `braak score`) |> 
+  select(sample, condition, gender, age, braak_score, rin_score, post_mortem_interval)
 # GSE95587_meta
 # GSE95587_meta |>
 #   transmute(
@@ -116,6 +120,7 @@ ADGeneCount_GSE173955 <- extractGeneCountMatrixFromIsoCounts(GSE173955)
 ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(GSE95587)
 ```
 
+remove obsolete dfs
 ```{r}
 rm(GSE173955, GSE95587, GSE95587_full, GSE95587_meta, GSE173955_meta)
 ```
