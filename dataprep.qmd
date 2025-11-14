@@ -11,18 +11,20 @@ library(tidyverse)
 library(stringr)
 ```
 
-
+## load functions
 ```{r}
 # dataloading functions
 load(file='/home/projects/22140/exam_data/exam_functions.Rdata')
 ```
 
+## load meta data
 ```{r}
 # like lihcMetaFull per study
 GSE173955_meta <- read_excel(here("res/raw_data/22140_22150 SysBio Exam Data GSE173955.xlsx"))
 GSE95587_meta <- read_excel(here("res/raw_data/22140_22150 SysBio Exam Data GSE95587.xlsx"))
 ```
 
+## GSE173955_meta cleanup
 ```{r}
 # reformat metadata
 GSE173955_meta_clean <- GSE173955_meta |>
@@ -37,7 +39,7 @@ GSE173955_meta_clean <- GSE173955_meta |>
 ```
 
 
-## GSE95587_meta
+## GSE95587_meta cleanup
 ### full insight
 ```{r}
 GSE95587_full <- GSE95587_meta |> 
@@ -73,10 +75,20 @@ GSE95587_full <- GSE95587_meta |>
   #   condition = `Groups (manually annotated by you, e.g. "healtht", "Tumor" etc)`
   # ) |>
   # mutate(patient_id = sample, .after = sample) |>
-  select(-study_id)
+  select(-study_id) |> 
+  type_convert()
 ```
+
+### convert format to fit other dataset
 ```{r}
 # reformat metadata2
+GSE95587_meta_clean <- GSE95587_full |>
+  mutate(gender = case_when(
+    Sex == "F" ~ "FEMALE",
+    Sex == "M" ~ "MALE"),
+    condition  = `Groups (manually annotated by you, e.g. "healtht", "Tumor" etc)`,
+    age = `age at death`) |> 
+  select(sample, condition, gender, age)
 # GSE95587_meta
 # GSE95587_meta |>
 #   transmute(
@@ -91,15 +103,20 @@ GSE95587_full <- GSE95587_meta |>
 
 
 
-
-
+## load data
 ```{r}
 # like lichGeneCount per study
 # loading data 
-#| warning: false
 GSE173955 <- loadIsoformCountMatrix("GSE173955")
 GSE95587 <- loadIsoformCountMatrix("GSE95587")
 ```
 
+```{r}
+ADGeneCount_GSE173955 <- extractGeneCountMatrixFromIsoCounts(GSE173955)
+ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(GSE95587)
+```
 
+```{r}
+rm(GSE173955, GSE95587, GSE95587_full, GSE95587_meta, GSE173955_meta)
+```
 
