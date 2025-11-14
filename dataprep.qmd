@@ -1,0 +1,105 @@
+---
+title: "dataprep"
+format: html
+---
+
+```{r}
+# packages 
+library("here")
+library("readxl")
+library(tidyverse)
+library(stringr)
+```
+
+
+```{r}
+# dataloading functions
+load(file='/home/projects/22140/exam_data/exam_functions.Rdata')
+```
+
+```{r}
+# like lihcMetaFull per study
+GSE173955_meta <- read_excel(here("res/raw_data/22140_22150 SysBio Exam Data GSE173955.xlsx"))
+GSE95587_meta <- read_excel(here("res/raw_data/22140_22150 SysBio Exam Data GSE95587.xlsx"))
+```
+
+```{r}
+# reformat metadata
+GSE173955_meta_clean <- GSE173955_meta |>
+  transmute(
+    sample     = sample_id,
+    replicate_per_condition = str_extract(title, "(?<=Alzheimer's Disease_Biological replicate )[^,]+") |> toupper(),
+    condition  = `Groups (manually annotated by you, e.g. "healtht", "Tumor" etc)`,
+    gender     = str_extract(characteristics, "(?<=gender: )[^,]+") |> toupper(),
+    age = str_extract(characteristics, "(?<=age: )[^,]+") |> toupper()
+  ) |> 
+  type_convert()
+```
+
+
+## GSE95587_meta
+### full insight
+```{r}
+GSE95587_full <- GSE95587_meta |> 
+  mutate(sample = sample_id) |> 
+  select(-sample_id) |> 
+  # 1) Split "gender: Female,age: 88" into rows
+  separate_rows(characteristics, sep = ",") |>
+  
+  # 2) Split each "key: value"
+  separate(
+    characteristics,
+    into = c("key", "value"),
+    sep = ":",
+    fill = "right",
+    extra = "merge"
+  ) |>
+  
+  # 3) Clean whitespace
+  mutate(
+    key   = str_trim(key),
+    value = str_trim(value)
+  ) |>
+  
+  # 4) Wide: one row per sample, columns from keys (gender, age, etc.)
+  pivot_wider(
+    names_from  = key,
+    values_from = value
+  ) |>
+  
+  # # 5) Reshape naming like your target, but keep *all* derived cols
+  # rename(
+  #   sample    = sample_id,
+  #   condition = `Groups (manually annotated by you, e.g. "healtht", "Tumor" etc)`
+  # ) |>
+  # mutate(patient_id = sample, .after = sample) |>
+  select(-study_id)
+```
+```{r}
+# reformat metadata2
+# GSE95587_meta
+# GSE95587_meta |>
+#   transmute(
+#     sample     = sample_id,
+#     replicate_per_condition = str_extract(title, "(?<=Alzheimer's Disease_Biological replicate )[^,]+") |> toupper(),
+#     condition  = `Groups (manually annotated by you, e.g. "healtht", "Tumor" etc)`,
+#     gender     = str_extract(characteristics, "(?<=Sex: )[^,]+") |> toupper(),
+#     age = str_extract(characteristics, "(?<=age at death: )[^,]+") |> toupper()
+#   ) |> 
+#   type_convert()
+```
+
+
+
+
+
+```{r}
+# like lichGeneCount per study
+# loading data 
+#| warning: false
+GSE173955 <- loadIsoformCountMatrix("GSE173955")
+GSE95587 <- loadIsoformCountMatrix("GSE95587")
+```
+
+
+
