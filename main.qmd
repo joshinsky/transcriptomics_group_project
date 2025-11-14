@@ -1,0 +1,21 @@
+---
+title: "main"
+format: html
+---
+## functions and libraries
+```{r}
+source("src/data_preparation.R")
+load("/home/projects/22140/exam_data/exam_functions.Rdata")
+```
+
+## data loading and preparation
+```{r}
+GSE173955_meta_clean <- prep_GSE173955_meta()
+GSE95587_meta_clean  <- prep_GSE95587_meta()
+```
+
+```{r}
+ADGeneCount_GSE173955 <- load_gene_counts("GSE173955")
+ADGeneCount_GSE95587  <- load_gene_counts("GSE95587")
+```
+
