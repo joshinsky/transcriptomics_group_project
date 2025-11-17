@@ -15,7 +15,10 @@ GSE95587_meta_clean  <- prep_GSE95587_meta()
 ```
 
 ```{r}
-ADGeneCount_GSE173955 <- load_gene_counts("GSE173955")
-ADGeneCount_GSE95587  <- load_gene_counts("GSE95587")
+ iso_GSE173955 <- loadIsoformCountMatrix("GSE173955")
+ ADGeneCount_GSE173955 <- extractGeneCountMatrixFromIsoCounts(iso_GSE173955)
+ 
+ iso_GSE95587 <- loadIsoformCountMatrix("GSE95587")
+ ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(iso_GSE95587)
 ```
 

@@ -115,10 +115,3 @@ prep_GSE95587_meta <- function(full = NULL) {
            braak_score, rin_score, post_mortem_interval)
 }
 
-# -----------------------------------------------------------
-# 7) Generic: load gene count matrices for a study
-# -----------------------------------------------------------
-load_gene_counts <- function(study_id) {
-  iso <- loadIsoformCountMatrix(study_id)
-  extractGeneCountMatrixFromIsoCounts(iso)
-}
