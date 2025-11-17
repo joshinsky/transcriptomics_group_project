@@ -1,9 +1,7 @@
 # R/dataprep_functions.R
 
-library(here)
-library(readxl)
-library(tidyverse)
-library(stringr)
+library("readxl")
+library("tidyverse")
 
 # -----------------------------------------------------------
 # 2) Generic: read meta Excel for a given study
