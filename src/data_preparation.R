@@ -3,24 +3,14 @@
 library("readxl")
 library("tidyverse")
 
-# -----------------------------------------------------------
-# 2) Generic: read meta Excel for a given study
-# -----------------------------------------------------------
-read_study_meta <- function(study_id) {
-  # expects files like: 22140_22150 SysBio Exam Data GSE173955.xlsx
-  file <- here("res/raw_data",
-               glue::glue("22140_22150 SysBio Exam Data {study_id}.xlsx"))
-  read_excel(file)
-}
+
 
 # -----------------------------------------------------------
 # 3) GSE173955: clean metadata
 # -----------------------------------------------------------
-prep_GSE173955_meta <- function(meta = NULL) {
-  if (is.null(meta)) {
-    meta <- read_study_meta("GSE173955")
-  }
-  
+prep_GSE173955_meta <- function(file = "res/raw_data/22140_22150 SysBio Exam Data GSE173955.xlsx") {
+    meta <-  read_excel(file)
+    
   meta |>
     transmute(
       sample     = sample_id,
@@ -74,10 +64,8 @@ expand_characteristics_wide <- function(df,
 # -----------------------------------------------------------
 # 5) GSE95587: full metadata expansion (characteristics → wide)
 # -----------------------------------------------------------
-prep_GSE95587_full <- function(meta = NULL) {
-  if (is.null(meta)) {
-    meta <- read_study_meta("GSE95587")
-  }
+prep_GSE95587_full <- function(file = "res/raw_data/22140_22150 SysBio Exam Data GSE95587.xlsx") {
+    meta <- read_excel(file)
   
   meta |>
     mutate(sample = sample_id) |>
