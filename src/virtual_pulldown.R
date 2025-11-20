@@ -2,48 +2,25 @@ library("tidyverse")
 library("DEXSeq")
 library("igraph")
 
-get_seed_genes <- function(deseq_res, dexseq_res, padj_value, log2FC_value){
+get_seed_genes <- function(deseq_res, dexseq_res, n = 100){
+  #top 100 significant genes from deseq
   deseq_sig <- deseq_res |> 
-    as.data.frame() |> 
-    filter(padj < padj_value, abs(log2FoldChange) > log2FC_value) 
+    as.data.frame() |>
+    slice_min(padj, n = n)
   deseq_genes <- rownames(deseq_sig)
 
-  dexseq_table <- DEXSeqResults(dexseq_res) |> 
-    as.data.frame()
-  dexseq_sig <- dexseq_table |> 
-    filter(padj < padj_value, abs(log2fold) > log2FC_value)
-  dexseq_genes <- unique(dexseq_sig$groupID)
+  #top 100 significant genes from dexseq
+  dexseq_sig <- dexseq_res |> 
+    as.data.frame() |> 
+    slice_min(padj, n = n)
+  dexseq_genes <- rownames(dexseq_sig)
   
   seeds <- unique(c(deseq_genes, dexseq_genes))
   return(seeds)
 }
 
 
-build_parent_graph <- function(expression_data, cor_threshold){
-  #computing correlation matrix
-  cor_mat <- cor(t(expression_data))
-  
-  #finding edges above threshold (excluding self loops)
-  edges_idx <- which(cor_mat > cor_threshold & cor_mat < 1, arr.ind = TRUE)
-  
-  #making edges dataframe
-  edges_df <- data.frame(
-    gene_1 = rownames(cor_mat)[edges_idx[, 1]],
-    gene_2 = rownames(cor_mat)[edges_idx[, 2]],
-    stringsAsFactors = FALSE
-  )
-  
-  #removing duplicate edges
-  edges_df <- edges_df[!duplicated(t(apply(edges_df, 1, sort))), ]
-  
-  #building igraph object
-  g <- graph_from_data_frame(edges_df, directed = FALSE)
-  
-  return(g)
-}
-
-
-build_subgraph <- function(parentgraph, seed_genes, order = 1){
+virtual_pulldown <- function(parentgraph, seed_genes, order = 1){
   seed_genes <- intersect(seed_genes, V(parentgraph)$name)
   
   #getting neighbor for each seed gene
@@ -62,7 +39,7 @@ build_subgraph <- function(parentgraph, seed_genes, order = 1){
 }
 
 
-virtual_pulldown <- function(subgraph, parentgraph, cutoff) {
+filtering_pulldown <- function(subgraph, parentgraph, cutoff) {
   if(is.null(V(subgraph)$name) || is.null(V(parentgraph)$name))
     stop("Both graphs must have vertex 'name' attributes.")
   
