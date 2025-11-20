@@ -1,10 +1,59 @@
-# function_1: Combine DESeq2 + DEXSeq p-values using Fisher’s method
-#          Multiple testing correction + condition for significance
-combine_fisher <- function(XXX) {
+
+#function_1: standardizing dexseq results
+dexseq_summarised <- function(dexseq_results){
+  # Turn the DEXSeqResults object into a plain tibble
+  dexseq_augmented  <- dexseq_results |>
+  as.data.frame() |>
+  as_tibble() |>
+  # Remove rows with NULL values in stat column
+  filter(
+    ! is.na(stat)
+  ) |>
+  # Select and rename columns
+  dplyr::select(
+    gene_id = groupID,
+    isoform_id = featureID,
+    stat,
+    log2FC = log2fold_Primary_Tumor_Solid_Tissue_Normal,
+    pvalue,
+    padj
+  ) |>
+  # Group by gene to include all the corresponding isoforms
+  group_by(gene_id) |>
+  # For each gene, keep only the single isoform with the smallest p-value
+  slice_min(
+    order_by = pvalue,
+    n = 1,
+    with_ties = FALSE
+  ) |>
+  ungroup() |>
+  # Recalculate FDR across genes using those per-gene minimal p-values.
+  mutate(
+    padj = p.adjust(pvalue, method = 'fdr')
+  )
+  return(dexseq_augmented)
+}
+
+#function_2: combining pvalue columns from deseq2 results and augmented dexseq results
+deseq_dexseq_join <- function(deseq_results, dexseq_results) {
+  joined_table <- deseq_results |>
+    select(gene_id, pval_deseq2) |>       
+    inner_join(
+      dexseq_results |> 
+        select(gene_id, pval_dexseq),
+      by = "gene_id"
+    )
+  
+  return(joined_table)
+}
+
+# function_3: Combine DESeq2 + DEXSeq p-values using Fisher’s method
+# Multiple testing correction + condition for significance
+
+combine_fisher <- function(deseq_dexseq_joined) {
   
   # Combine DESeq2 + DEXSeq p-values using Fisher's method
-  XXXAugmented <-
-    XXX |>
+  deseq_dexseq_joined_augmented <- deseq_dexseq_joined |>
     rowwise() |>
     mutate(
       joint_pval_fisher = metap::sumlog(c(pvalue_deseq2, pvalue_dexseq))$p
@@ -12,7 +61,7 @@ combine_fisher <- function(XXX) {
     ungroup()
   
   # Multiple testing correction + condition for significance
-  XXXAugmented <- XXXAugmented |>
+  deseq_dexseq_joined_augmented|>
     mutate(
       padj_deseq2 = p.adjust(pvalue_deseq2, method = "BH"),
       padj_dexseq = p.adjust(pvalue_dexseq, method = "BH"),
@@ -25,10 +74,10 @@ combine_fisher <- function(XXX) {
       sig_joint = padj_joint < 0.05
     )
   
-  return(XXXAugmented)
+  return(deseq_dexseq_joined_augmented)
 }
 
-# function_2: Load MSigDB Gene Ontology gene sets (BP, MF, CC)
+# function_4: Load MSigDB Gene Ontology gene sets (BP, MF, CC)
 load_msigdb <- function() {
   
   # Load MSigDB Gene Ontology gene sets (BP, MF, CC)
@@ -44,7 +93,7 @@ load_msigdb <- function() {
   return(list(BP = BP_list, MF = MF_list, CC = CC_list))
 }
 
-# function_3: Create ranked statistics for fgsea
+# function_5: Create ranked statistics for fgsea
 create_stats <- function(df, pvalue_col, id_col = "gene_id") {
   
   # Convert p-values into scores (-log10(p)) 
@@ -56,7 +105,7 @@ create_stats <- function(df, pvalue_col, id_col = "gene_id") {
   sort(s, decreasing = TRUE)
 }
 
-# function_4: Run fgsea and return significant (padj < alpha) pathway names
+# function_6: Run fgsea and return significant (padj < alpha) pathway names
 run_fgsea<- function(stats, pathways, minSize = 15, maxSize = 5000, alpha = 0.05) {
   # Run fgsea using the ranked gene statistics
   fgsea_res <- fgseaMultilevel(
@@ -77,7 +126,7 @@ run_fgsea<- function(stats, pathways, minSize = 15, maxSize = 5000, alpha = 0.05
   return(sig_paths)
 }
 
-# function_5: Draw a Venn diagram (DESeq2 vs DEXSeq)
+# function_7: Draw a Venn diagram (DESeq2 vs DEXSeq)
 draw_venn_block <- function(sig_sets_deseq2, sig_sets_dexseq) {
   
   # Draw a Venn diagram (DESeq2 vs DEXSeq)
