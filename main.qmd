@@ -2,13 +2,21 @@
 title: "main"
 format: html
 ---
-## functions and libraries
+
+## Loading functions and libraries
+
 ```{r}
+#| warning: false
+#| message: false
+
 source("src/data_preparation.R")
+source("src/DESeq2.R")
+source("src/DEXSeq.R")
 load("/home/projects/22140/exam_data/exam_functions.Rdata")
 ```
 
-## data loading and preparation
+## Data loading and preparation
+
 ```{r}
 GSE173955_meta_clean <- prep_GSE173955_meta()
 GSE95587_meta_clean  <- prep_GSE95587_meta()
@@ -22,3 +30,54 @@ GSE95587_meta_clean  <- prep_GSE95587_meta()
  ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(iso_GSE95587)
 ```
 
+## DESeq2 analysis
+
+```{r}
+# GSE173955_DESeq2_results <- DESeq2_analysis(ADGeneCount_GSE173955, 
+#                                     GSE173955_meta_clean,
+#                                     design = ~ gender + age_standardized + condition)
+# write_rds(GSE173955_DESeq2_results, "res/GSE173955_DESeq2_results.Rds")
+```
+
+```{r}
+GSE173955_DESeq2_results <- read_rds("res/GSE173955_DESeq2_results.Rds")
+```
+
+```{r}
+# GSE95587_DESeq2_results <- DESeq2_analysis(ADGeneCount_GSE95587, 
+#                                     GSE95587_meta_clean,
+#                                     design = ~ gender + age_standardized + condition)
+# write_rds(GSE95587_DESeq2_results, "res/GSE95587_DESeq2_results.Rds")
+```
+
+```{r}
+GSE95587_DESeq2_results <- read_rds("res/GSE95587_DESeq2_results.Rds")
+```
+
+## DEXSeq analysis
+
+```{r}
+# GSE173955_DEXSeq_results <- DEXSeq_analysis(
+#   iso_GSE173955, 
+#   GSE173955_meta_clean,
+#   design = ~ sample + exon + gender:exon + age_standardized:exon + condition:exon,
+#   reducedModel = ~ sample + exon + gender:exon + age_standardized:exon)
+# write_rds(GSE173955_DEXSeq_results, "res/GSE173955_DEXSeq_results.Rds")
+```
+
+```{r}
+GSE173955_DEXSeq_results <- read_rds("res/GSE173955_DEXSeq_results.Rds")
+```
+
+```{r}
+# GSE95587_DEXSeq_results <- DEXSeq_analysis(
+#   iso_GSE95587, 
+#   GSE95587_meta_clean,
+#   design = ~ sample + exon + gender:exon + age_standardized:exon + condition:exon,
+#   reducedModel = ~ sample + exon + gender:exon + age_standardized:exon)
+# write_rds(GSE95587_DEXSeq_results, "res/GSE95587_DEXSeq_results.Rds")
+```
+
+```{r}
+GSE95587_DEXSeq_results <- read_rds("res/GSE95587_DEXSeq_results.Rds")
+```

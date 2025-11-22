@@ -27,7 +27,8 @@ prep_GSE173955_meta <- function(file = "res/raw_data/22140_22150 SysBio Exam Dat
         str_extract(characteristics, "(?<=age: )[^,]+") |>
         toupper()
     ) |>
-    type_convert()
+    type_convert() |>
+    mutate(age_standardized = (age - mean(age))/sd(age))
 }
 
 # -----------------------------------------------------------
@@ -41,7 +42,7 @@ expand_characteristics_wide <- function(df,
 ) {
   df |>
     # keep stable id columns, plus characteristics
-    select(all_of(id_cols), characteristics) |>
+    dplyr::select(all_of(id_cols), characteristics) |>
     # each "key: value" pair in its own row
     separate_rows(characteristics, sep = ",") |>
     separate(
@@ -65,17 +66,17 @@ expand_characteristics_wide <- function(df,
 # 5) GSE95587: full metadata expansion (characteristics → wide)
 # -----------------------------------------------------------
 prep_GSE95587_full <- function(file = "res/raw_data/22140_22150 SysBio Exam Data GSE95587.xlsx") {
-    meta <- read_excel(file)
-  
+  meta <- read_excel(file)
+
   meta |>
     mutate(sample = sample_id) |>
-    select(-sample_id) |>
-    # expand 'characteristics' into proper columns (Sex, age at death, etc.)
+    dplyr::select(!sample_id) |>
+   # expand 'characteristics' into proper columns (Sex, age at death, etc.)
     expand_characteristics_wide(
       id_cols = c("study_id", "sample", "title",
                   "Groups (manually annotated by you, e.g. \"healtht\", \"Tumor\" etc)")
     ) |>
-    select(-study_id) |>
+    dplyr::select(!study_id) |>
     type_convert()
 }
 
@@ -99,7 +100,9 @@ prep_GSE95587_meta <- function(full = NULL) {
       age         = `age at death`,
       braak_score = `braak score`
     ) |>
-    select(sample, condition, gender, age,
-           braak_score, rin_score, post_mortem_interval)
+    dplyr::select(sample, condition, gender, age,
+           braak_score, rin_score, post_mortem_interval) |>
+    mutate(age_standardized = (age - mean(age))/sd(age)) |>
+    filter((condition == "Healthy" & braak_score %in% c("I", "II", "III")) | (condition == "Disease" & braak_score %in% c("VI")))
 }
 
