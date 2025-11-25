@@ -1,0 +1,109 @@
+---
+title: "test_pipeline"
+format: html
+---
+
+## Loading functions and libraries
+
+```{r}
+#| warning: false
+#| message: false
+
+source("src/data_preparation.R")
+source("src/DESeq2.R")
+source("src/DEXSeq.R")
+source("src/clustering.R")
+load("/home/projects/22140/exam_data/exam_functions.Rdata")
+```
+
+## Data loading and preparation
+
+```{r}
+GSE173955_meta_clean <- prep_GSE173955_meta()
+GSE95587_meta_clean  <- prep_GSE95587_meta()
+```
+
+```{r}
+ iso_GSE173955 <- loadIsoformCountMatrix("GSE173955")
+ ADGeneCount_GSE173955 <- extractGeneCountMatrixFromIsoCounts(iso_GSE173955)
+ 
+ iso_GSE95587 <- loadIsoformCountMatrix("GSE95587")
+ ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(iso_GSE95587)
+```
+
+## DESeq2 analysis
+
+```{r}
+GSE173955_DESeq2_results <- read_rds("res/GSE173955_DESeq2_results.Rds")
+```
+
+```{r}
+GSE95587_DESeq2_results <- read_rds("res/GSE95587_DESeq2_results.Rds")
+```
+
+## DEXSeq analysis
+
+```{r}
+GSE173955_DEXSeq_results <- read_rds("res/GSE173955_DEXSeq_results.Rds")
+```
+
+```{r}
+GSE95587_DEXSeq_results <- read_rds("res/GSE95587_DEXSeq_results.Rds")
+```
+
+## Virtual Pulldown
+
+```{r}
+source("src/virtual_pulldown.R")
+
+# return seeds for 173955
+seeds173955 <- get_seed_genes(GSE173955_DESeq2_results, GSE173955_DEXSeq_results, n = 100)
+seeds95587 <- get_seed_genes(GSE95587_DESeq2_results, GSE95587_DEXSeq_results, n=100)
+
+# create parent_graph
+load(file='/home/projects/22140/exercise7_ppi.Rdata')
+parentgraph <- graph_from_data_frame(ppi, directed = FALSE)
+
+# get filtered subgraphs
+subgraph173955 <- virtual_pulldown(parentgraph, seeds173955, order = 1)
+subgraph95587 <- virtual_pulldown(parentgraph, seeds95587, order=1)
+
+cutoff <- 0.2
+filtered_subgraph173955 <- filtering_pulldown(subgraph173955, parentgraph, cutoff)
+filtered_subgraph95587 <- filtering_pulldown(subgraph95587, parentgraph, cutoff)
+```
+
+## Clustering
+
+```{r}
+visualise_network(filtered_subgraph173955, seeds173955)
+visualise_network(filtered_subgraph95587, seeds95587)
+```
+
+```{r}
+clusters_df173955 <- get_clusters(filtered_subgraph173955)
+clusters_df95587 <- get_clusters(filtered_subgraph95587)
+
+confidence_level <- 0.05
+sig_deseq173955 <- get_sig_sets(GSE173955_DESeq2_results, confidence_level)
+sig_dexseq173955 <- get_sig_sets(GSE173955_DEXSeq_results, confidence_level)
+sig_deseq95587 <- get_sig_sets(GSE95587_DESeq2_results, confidence_level)
+sig_dexseq95587 <- get_sig_sets(GSE95587_DEXSeq_results, confidence_level)
+
+res_DESeq_173955 <- enrich_method(sig_set=sig_deseq173955, clusters_df173955, min_size=10) |> 
+  mutate(method = "DESeq2_173955")
+res_DEXSeq_173955 <- enrich_method(sig_set=sig_dexseq173955, clusters_df173955, min_size=10)|> 
+  mutate(method = "DEXSeq_173955")
+res_DESeq_95587 <- enrich_method(sig_set=sig_deseq95587, clusters_df95587, min_size=10)|> 
+  mutate(method = "DESeq2_95587")
+res_DEXSeq_95587 <- enrich_method(sig_set=sig_dexseq95587, clusters_df95587, min_size=10)|> 
+  mutate(method = "DEXSeq_95587")
+
+enrich_all <- combine_enrichments(res_DESeq_173955,
+                                  res_DEXSeq_173955,
+                                  res_DESeq_95587,
+                                  res_DEXSeq_95587)
+
+plot_cluster_enrichment(enrich_all)
+
+```

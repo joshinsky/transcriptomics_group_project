@@ -1,0 +1,118 @@
+# inputs: filtered_subgraph   from virtual_pulldown.R
+#         seeds               from virtual_pulldown.R
+
+library("tidyverse")
+library("igraph")
+library("ggraph")
+
+
+# visualise network
+visualise_network <- function(filtered_subgraph, seeds){
+  
+  # assign each protein the role "seed" or "neighbour"
+  is_seed_vector <- V(filtered_subgraph)$name %in% seeds
+  V(filtered_subgraph)$role <- ifelse(is_seed_vector, "seed", "neighbour")
+  
+  # create graph
+  ggraph(filtered_subgraph, layout="fr") +
+    geom_edge_link() +
+    geom_node_point(aes(color = role))
+}
+
+
+# clustering network
+get_clusters <- function(filtered_subgraph){
+  
+  cl <- cluster_louvain(filtered_subgraph, weights = NULL, resolution = 0.4)
+  cluster_vec <- membership(cl)
+  V(filtered_subgraph)$cluster <- factor(cluster_vec)
+  
+  n_clusters <- sort(table(V(filtered_subgraph)$cluster), decreasing = TRUE)
+  print(n_clusters)
+  
+  clusters_df <- data_frame(gene_id = names(cluster_vec),
+                            cluster = as.integer(cluster_vec),
+                            stringAsFactors = FALSE)
+  
+  return(clusters_df)
+}
+
+
+# get significant genesets
+get_sig_sets <- function(results_object, confid_level=0.05){
+  sig_set <- results_object@rownames[results_object$padj < confidence_level]
+  
+  return(sig_set)
+}
+
+
+# cluster enrichment
+enrich_method <- function(sig_set, clusters_df, min_size=10){
+  
+  universe <- clusters_df$gene_id
+  
+  res <- unique(clusters_df$cluster) |> 
+    sort() |> 
+    lapply(function(k){
+      genes_cl <- clusters_df$gene_id[clusters_df$cluster==k]
+      #skip small clusters
+      if (length(genes_cl) < min_size) return(NULL)
+      # get background
+      background <- setdiff(universe, genes_cl)
+      
+      # fishers exact test
+      #               in sig_set  not in sig_set
+      # in cluster k      a             b
+      # outside cluster   c             d
+      a <- sum(genes_cl %in% sig_set)
+      b <- length(genes_cl) - a
+      c <- sum(background %in% sig_set)
+      d <- length(background) - c
+      fisher_test <-  fisher.test(matrix(c(a,b,c,d), nrow=2), alternative="greater")
+      
+      # collect results
+      data_frame(cluster=k, size=length(genes_cl), a,b,c,d, pval = fisher_test$p.value, odds = unname(fisher_test$estimate))
+    })
+  
+  # bind rows; adjust p-values
+  res <- bind_rows(res)
+  if (nrow(res)) res <- mutate(res, padj=p.adjust(pval, method="BH"))
+  
+  return(res)
+}
+
+
+combine_enrichments <- function(res_DESeq_1, res_DESeq_2, res_DEXSeq_1, res_DEXSeq_2){
+  enrich_all <- bind_rows(res_DESeq_1, res_DESeq_2, res_DEXSeq_1, res_DEXSeq_2)
+  return(enrich_all)
+}
+
+
+plot_cluster_enrichment <- function(enrich_all){
+  # create data frame
+  plot_df <- enrich_all |> 
+    mutate(
+      mlog10_padj = -log10(padj),
+      cluster = as.factor(cluster))
+  
+  # sort clusters by overall smallest padj
+  cl_order <- plot_df |> 
+    group_by(cluster) |> 
+    summarize(best_padj = min(padj, na.rm = TRUE), .groups = "drop") |>
+    arrange(best_padj) |>
+    pull(cluster)
+  
+  plot_df$cluster <- factor(plot_df$cluster, levels = cl_order)
+  
+  ggplot(plot_df, 
+         aes(x=method, y=cluster))+
+    geom_point(aes(size = odds, fill = mlog10_padj),
+               shape = 21, alpha = 0.9, stroke = 0.2) +
+    scale_size_area(name = "Odds ratio", max_size = 10) +
+    scale_fill_viridis_c(name = expression(-log[10]("FDR"))) +
+    labs(title = "Enrichment of significant DESeq2/DEXSeq genes per cluster",
+         x = NULL, y = "Cluster ID") +
+    theme_minimal(base_size = 12) +
+    theme(panel.grid.minor = element_blank(),
+          axis.text.y = element_text(size = 8))
+}
