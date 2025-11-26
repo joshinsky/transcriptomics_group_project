@@ -1,6 +1,9 @@
 # equivalent to functions 4-6 in p-value integration
 # should they be relocated here?
 
+library("msigdbr")
+library("dplyr")
+
 # function_4: Load MSigDB Gene Ontology gene sets (BP, MF, CC)
 load_msigdb <- function() {
   

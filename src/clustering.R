@@ -4,7 +4,7 @@
 library("tidyverse")
 library("igraph")
 library("ggraph")
-
+library("fgsea")
 
 # visualise network
 visualise_network <- function(filtered_subgraph, seeds){
@@ -39,14 +39,18 @@ get_clusters <- function(filtered_subgraph){
 
 
 # get significant genesets
-get_sig_sets <- function(results_object, confid_level=0.05){
-  sig_set <- results_object@rownames[results_object$padj < confidence_level]
-  
+get_sig_DESeq_sets <- function(results_object, confid_level=0.05){
+  sig_set <- rownames(results_object)[results_object$padj < confid_level]
+  return(sig_set)
+  }
+
+get_sig_DEXSeq_sets <- function(results_object, confid_level=0.05){
+  sig_set <- results_object$groupID[results_object$padj < confid_level]
   return(sig_set)
 }
 
 
-# cluster enrichment
+# cluster enrichment and combine results
 enrich_method <- function(sig_set, clusters_df, min_size=10){
   
   universe <- clusters_df$gene_id
@@ -88,6 +92,7 @@ combine_enrichments <- function(res_DESeq_1, res_DESeq_2, res_DEXSeq_1, res_DEXS
 }
 
 
+# plotting
 plot_cluster_enrichment <- function(enrich_all){
   # create data frame
   plot_df <- enrich_all |> 
@@ -115,4 +120,32 @@ plot_cluster_enrichment <- function(enrich_all){
     theme_minimal(base_size = 12) +
     theme(panel.grid.minor = element_blank(),
           axis.text.y = element_text(size = 8))
+}
+
+
+# assign biological function
+get_target_genes <- function(enrich_all, de_dex_method, clusters_df){
+  
+  # find best cluster
+  best_cluster <- enrich_all |> 
+    filter(method == de_dex_method, !is.na(pval)) |>
+    slice_min(pval, n = 1, with_ties = FALSE)
+  
+  best_genes <- clusters_df |> 
+    filter(cluster == best_cluster$cluster) |> 
+    pull(gene_id)
+  
+  return(best_genes)
+}
+
+
+get_biological_function <- function(best_genes, clusters_df, BP_list){
+  
+  background <- unique(clusters_df$gene_id)
+  
+  BP_gsea <- fora(BP_list, best_genes, background)
+  top10_bp <- head(BP_gsea[order(BP_gsea$padj, BP_gsea$pval), ], 10)
+  top10_pathways <- tibble(pathway = top10_bp$pathway)
+  
+  return(top10_pathways)
 }
