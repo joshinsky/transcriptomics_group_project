@@ -9,11 +9,15 @@ format: html
 #| warning: false
 #| message: false
 
+library("igraph")
 source("src/data_preparation.R")
 source("src/DESeq2.R")
 source("src/DEXSeq.R")
+source("src/virtual_pulldown.R")
 load("/home/projects/22140/exam_data/exam_functions.Rdata")
 ```
+
+# Separate dataset analysis
 
 ## Data loading and preparation
 
@@ -23,11 +27,11 @@ GSE95587_meta_clean  <- prep_GSE95587_meta()
 ```
 
 ```{r}
- iso_GSE173955 <- loadIsoformCountMatrix("GSE173955")
- ADGeneCount_GSE173955 <- extractGeneCountMatrixFromIsoCounts(iso_GSE173955)
+iso_GSE173955 <- loadIsoformCountMatrix("GSE173955")
+ADGeneCount_GSE173955 <- extractGeneCountMatrixFromIsoCounts(iso_GSE173955)
  
- iso_GSE95587 <- loadIsoformCountMatrix("GSE95587")
- ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(iso_GSE95587)
+iso_GSE95587 <- loadIsoformCountMatrix("GSE95587")
+ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(iso_GSE95587)
 ```
 
 ## DESeq2 analysis
@@ -80,4 +84,38 @@ GSE173955_DEXSeq_results <- read_rds("res/GSE173955_DEXSeq_results.Rds")
 
 ```{r}
 GSE95587_DEXSeq_results <- read_rds("res/GSE95587_DEXSeq_results.Rds")
+```
+
+## DEXSeq and DESeq2 integration
+
+### Virtual pulldown
+
+```{r}
+#Get ppi network
+load(file='/home/projects/22140/exercise7_ppi.Rdata')
+ppi_network <- graph_from_data_frame(ppi, directed = FALSE)
+```
+
+```{r}
+seed_genes_GSE173955 <- get_seed_genes(GSE173955_DESeq2_results, 
+                                       GSE173955_DEXSeq_results)
+
+GSE173955_subgraph <- virtual_pulldown(ppi_network, 
+                                       seed_genes_GSE173955)
+
+GSE173955_subgraph <- filtering_pulldown(GSE173955_subgraph, 
+                                         ppi_network,
+                                         cutoff = 0.2)
+```
+
+```{r}
+seed_genes_GSE95587 <- get_seed_genes(GSE95587_DESeq2_results, 
+                                      GSE95587_DEXSeq_results)
+
+GSE95587_subgraph <- virtual_pulldown(ppi_network, 
+                                      seed_genes_GSE95587)
+
+GSE95587_subgraph <- filtering_pulldown(GSE95587_subgraph, 
+                                        ppi_network,
+                                        cutoff = 0.2)
 ```
