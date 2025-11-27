@@ -1,27 +1,28 @@
-# equivalent to functions 4-6 in p-value integration
-# should they be relocated here?
-
 library("msigdbr")
 library("dplyr")
 
-# function_4: Load MSigDB Gene Ontology gene sets (BP, MF, CC)
+#Load MSigDB Gene Ontology gene sets (BP, MF, CC)
 load_msigdb <- function() {
   
-  # Load MSigDB Gene Ontology gene sets (BP, MF, CC)
-  BP_df = msigdbr(species = "human", category = "C5", subcategory = "BP")
-  BP_list = split(BP_df$ensembl_gene, BP_df$gs_name)
+  BP_df <- suppressMessages(suppressWarnings({
+    msigdbr(species = "human", category = "C5", subcategory = "BP")
+  }))
+  BP_list <- split(BP_df$ensembl_gene, BP_df$gs_name)
   
-  MF_df = msigdbr(species = "human", category = "C5", subcategory = "MF")
-  MF_list = split(MF_df$ensembl_gene, MF_df$gs_name)
+  MF_df <- suppressMessages(suppressWarnings({
+    msigdbr(species = "human", category = "C5", subcategory = "MF")
+  }))
+  MF_list <- split(MF_df$ensembl_gene, MF_df$gs_name)
   
-  CC_df = msigdbr(species = "human", category = "C5", subcategory = "CC")
-  CC_list = split(CC_df$ensembl_gene, CC_df$gs_name)
+  CC_df <- suppressMessages(suppressWarnings({
+    msigdbr(species = "human", category = "C5", subcategory = "CC")
+  }))
+  CC_list <- split(CC_df$ensembl_gene, CC_df$gs_name)
   
-  return(list(BP = BP_list, MF = MF_list, CC = CC_list))
+  return(c(BP_list, MF_list, CC_list))
 }
 
-
-# function_5: Create ranked statistics for fgsea
+#Create ranked statistics for fgsea
 create_stats <- function(df, pvalue_col, id_col = "gene_id") {
   
   # Convert p-values into scores (-log10(p)) 
@@ -33,8 +34,7 @@ create_stats <- function(df, pvalue_col, id_col = "gene_id") {
   sort(s, decreasing = TRUE)
 }
 
-
-# function_6: Run fgsea and return significant (padj < alpha) pathway names
+#Run fgsea and return significant (padj < alpha) pathway names
 run_fgsea<- function(stats, pathways, minSize = 15, maxSize = 5000, alpha = 0.05) {
   # Run fgsea using the ranked gene statistics
   fgsea_res <- fgseaMultilevel(
@@ -46,11 +46,35 @@ run_fgsea<- function(stats, pathways, minSize = 15, maxSize = 5000, alpha = 0.05
   ) |>
     arrange(padj)  # sort by FDR
   
-  # Extract significant (padj < alpha) pathway names
-  sig_paths <- fgsea_res %>%
-    filter(padj < alpha) %>%
-    pull(pathway) %>%
-    unique()
+  return(fgsea_res)
+}
+
+#Draw a Venn diagram (DESeq2 vs DEXSeq)
+draw_venn_block <- function(sig_sets_deseq2,
+                            sig_sets_dexseq,
+                            title = NULL) {
   
-  return(sig_paths)
+  # Draw a Venn diagram (DESeq2 vs DEXSeq)
+  grid.newpage()
+  venn.sets <- draw.pairwise.venn(
+    area1 = length(unique(sig_sets_deseq2)),  # DESeq2 unique count
+    area2 = length(unique(sig_sets_dexseq)),  # DEXSeq unique count
+    cross.area = length(intersect(unique(sig_sets_deseq2),
+                                  unique(sig_sets_dexseq))), # overlap
+    
+    category = c("DESeq2 (sets)", "DEXSeq (sets)"),
+    
+    fill = c("bisque", "deeppink4"),
+    alpha = 0.6,
+    lty = "blank",
+    cex = 1.2,
+    cat.cex = 1.2,
+    cat.pos = c(-10, 10)
+  )
+  grid.draw(venn.sets)
+  
+  # Add optional title
+  if (!is.null(title)) {
+    grid.text(title, y = unit(0.95, "npc"), gp = gpar(fontsize = 16, fontface = "bold"))
+  }
 }
