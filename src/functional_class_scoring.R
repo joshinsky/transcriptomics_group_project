@@ -1,5 +1,5 @@
 library("msigdbr")
-library("dplyr")
+library("tidyverse")
 
 #Load MSigDB Gene Ontology gene sets (BP, MF, CC)
 load_msigdb <- function(which = c("BP", "MF", "CC")) {
@@ -86,4 +86,10 @@ draw_venn_block <- function(sig_sets_deseq2,
   if (!is.null(title)) {
     grid.text(title, y = unit(0.95, "npc"), gp = gpar(fontsize = 16, fontface = "bold"))
   }
+}
+
+visualize_enrichment <- function(msig, pathway_name, stats, method){
+  plotEnrichment(msig[[pathway_name]], stats) +
+    ggplot2::labs(title = paste0("Enrichment: ", pathway_name),
+                  subtitle = paste0("Stats from: ", method))
 }

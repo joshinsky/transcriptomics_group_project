@@ -295,27 +295,35 @@ GSE173955_stats_joint <- create_stats(GSE173955_fisher,
 
 ```{r}
 # FGSEA for GSE173955
-GSE173955_sig_deseq2 <- run_fgsea(
+GSE173955_fgsea_deseq2 <- run_fgsea(
   stats = GSE173955_stats_deseq,
   pathways = msig_all
 )
 
-GSE173955_sig_dexseq <- run_fgsea(
+GSE173955_fgsea_dexseq <- run_fgsea(
   stats = GSE173955_stats_dexseq,
   pathways = msig_all
 )
 
-GSE173955_sig_joint <- run_fgsea(
+GSE173955_fgsea_joint <- run_fgsea(
   stats = GSE173955_stats_joint,
   pathways = msig_all
 )
 ```
 
 ```{r}
+sig_pathways_GSE173955_deseq2 <- GSE173955_fgsea_deseq2[GSE173955_fgsea_deseq2$padj < 0.05]$pathway
+
+sig_pathways_GSE173955_dexseq <- GSE173955_fgsea_dexseq[GSE173955_fgsea_dexseq$padj < 0.05]$pathway
+
+sig_pathways_GSE173955_joint <- GSE173955_fgsea_joint[GSE173955_fgsea_joint$padj < 0.05]$pathway
+```
+
+```{r}
 # Venn: GSE173955
 draw_venn_block(
-  sig_sets_deseq2 = GSE173955_sig_deseq2[GSE173955_sig_deseq2$padj < 0.05]$pathway,
-  sig_sets_dexseq = GSE173955_sig_dexseq[GSE173955_sig_dexseq$padj < 0.05]$pathway,
+  sig_sets_deseq2 = sig_pathways_GSE173955_deseq2,
+  sig_sets_dexseq = sig_pathways_GSE173955_dexseq,
 )
 ```
 
@@ -331,6 +339,43 @@ hist(GSE173955_stats_joint, breaks = 50, main="Fisher joint pvals")
 plot(-log10(GSE173955_fisher$pval_deseq2),
      -log10(GSE173955_fisher$joint_pval_fisher))
 ```
+
+#### Visualizations of pathway enrichment
+
+```{r}
+# Finding pathways that are uniquely significant after integration
+sig_before_int_GSE173955 <- unique(c(sig_pathways_GSE173955_deseq2,
+                                     sig_pathways_GSE173955_dexseq))
+
+unique_after_int_GSE173955 <- setdiff(sig_pathways_GSE173955_joint, 
+                                      sig_before_int_GSE173955)
+
+GSE173955_joint_uniq_most_sig <- GSE173955_fgsea_joint |>
+  filter(pathway %in% unique_after_int_GSE173955) |>
+  slice_min(padj, n=10)
+
+GSE173955_joint_uniq_most_sig
+```
+
+```{r}
+# Visualizing the most significant pathway after integration (significant only after integration)
+visualize_enrichment(msig_all, 
+                     GSE173955_joint_uniq_most_sig$pathway[[1]], 
+                     GSE173955_stats_joint,
+                     method = "Integrated")
+visualize_enrichment(msig_all, 
+                     GSE173955_joint_uniq_most_sig$pathway[[1]], 
+                     GSE173955_stats_deseq,
+                     method = "DESeq2")
+visualize_enrichment(msig_all, 
+                     GSE173955_joint_uniq_most_sig$pathway[[1]], 
+                     GSE173955_stats_dexseq,
+                     method = "DEXSeq")
+```
+
+TODO: Add more interesting visualizations; depending on what we want to include in the report
+
+TODO: Add visualizations of enrichment for the second dataset; same as before - depends on what we want to include in the report
 
 ### GSE95587
 
@@ -351,17 +396,17 @@ GSE95587_stats_joint <- create_stats(GSE95587_fisher,
 
 ```{r}
 # FGSEA for GSE95587
-GSE95587_sig_deseq2 <- run_fgsea(
+GSE95587_fgsea_deseq2 <- run_fgsea(
   stats = GSE95587_stats_deseq,
   pathways = msig_all
 )
 
-GSE95587_sig_dexseq <- run_fgsea(
+GSE95587_fgsea_dexseq <- run_fgsea(
   stats = GSE95587_stats_dexseq,
   pathways = msig_all
 )
 
-GSE95587_sig_joint <- run_fgsea(
+GSE95587_fgsea_joint <- run_fgsea(
   stats = GSE95587_stats_joint,
   pathways = msig_all
 )
@@ -370,8 +415,8 @@ GSE95587_sig_joint <- run_fgsea(
 ```{r}
 # Venn: GSE95587
 draw_venn_block(
-  sig_sets_deseq2 = GSE95587_sig_deseq2[GSE95587_sig_deseq2$padj < 0.05]$pathway,
-  sig_sets_dexseq = GSE95587_sig_dexseq[GSE95587_sig_dexseq$padj < 0.05]$pathway,
+  sig_sets_deseq2 = GSE95587_fgsea_deseq2[GSE95587_fgsea_deseq2$padj < 0.05]$pathway,
+  sig_sets_dexseq = GSE95587_fgsea_dexseq[GSE95587_fgsea_dexseq$padj < 0.05]$pathway,
 )
 ```
 
@@ -386,4 +431,10 @@ hist(GSE95587_stats_joint, breaks = 50, main="Fisher joint pvals")
 #Checking for positive correlation for pvalues before and after integration
 plot(-log10(GSE95587_fisher$pval_deseq2),
      -log10(GSE95587_fisher$joint_pval_fisher))
+```
+
+# Dataset integration
+
+```{r}
+
 ```
