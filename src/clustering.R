@@ -125,7 +125,6 @@ plot_cluster_enrichment <- function(enrich_all){
           axis.text.y = element_text(size = 8))
 }
 
-
 # assign biological function
 get_target_genes <- function(enrich_all, de_dex_method, clusters_df){
   
@@ -142,13 +141,13 @@ get_target_genes <- function(enrich_all, de_dex_method, clusters_df){
 }
 
 
-get_biological_function <- function(best_genes, clusters_df, BP_list){
+run_fora <- function(target_genes, clusters_df, pathways, top_n = 10){
   
   background <- unique(clusters_df$gene_id)
   
-  BP_gsea <- fora(BP_list, best_genes, background)
-  top10_bp <- head(BP_gsea[order(BP_gsea$padj, BP_gsea$pval), ], 10)
-  top10_pathways <- tibble(pathway = top10_bp$pathway)
+  fora_res <- fora(pathways, target_genes, background)
+  top_res <- head(fora_res[order(fora_res$padj, fora_res$pval), ], top_n)
+  top_pathways <- tibble(pathway = top_res$pathway)
   
-  return(top10_pathways)
+  return(top_pathways)
 }

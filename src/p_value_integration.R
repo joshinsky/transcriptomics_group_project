@@ -41,7 +41,7 @@ dexseq_summarised <- function(dexseq_results){
   return(dexseq_augmented)
 }
 
-#function_1: standardizing DESeq2 results
+#function_2: standardizing DESeq2 results
 deseq_summarised <- function(deseq_results) {
   deseq_augmented <- deseq_results |>
     as.data.frame() |>

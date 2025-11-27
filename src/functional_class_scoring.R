@@ -2,24 +2,33 @@ library("msigdbr")
 library("dplyr")
 
 #Load MSigDB Gene Ontology gene sets (BP, MF, CC)
-load_msigdb <- function() {
+load_msigdb <- function(which = c("BP", "MF", "CC")) {
+  result <- c()
+  if("BP" %in% which){
+    BP_df <- suppressMessages(suppressWarnings({
+      msigdbr(species = "human", category = "C5", subcategory = "BP")
+    }))
+    BP_list <- split(BP_df$ensembl_gene, BP_df$gs_name)
+    result <- append(result, BP_list)
+  }
   
-  BP_df <- suppressMessages(suppressWarnings({
-    msigdbr(species = "human", category = "C5", subcategory = "BP")
-  }))
-  BP_list <- split(BP_df$ensembl_gene, BP_df$gs_name)
+  if("MF" %in% which){
+    MF_df <- suppressMessages(suppressWarnings({
+      msigdbr(species = "human", category = "C5", subcategory = "MF")
+    }))
+    MF_list <- split(MF_df$ensembl_gene, MF_df$gs_name)
+    result <- append(result, MF_list)
+  }
   
-  MF_df <- suppressMessages(suppressWarnings({
-    msigdbr(species = "human", category = "C5", subcategory = "MF")
-  }))
-  MF_list <- split(MF_df$ensembl_gene, MF_df$gs_name)
+  if("CC" %in% which){
+    CC_df <- suppressMessages(suppressWarnings({
+      msigdbr(species = "human", category = "C5", subcategory = "CC")
+    }))
+    CC_list <- split(CC_df$ensembl_gene, CC_df$gs_name)
+    result <- append(result, CC_list)
+  }
   
-  CC_df <- suppressMessages(suppressWarnings({
-    msigdbr(species = "human", category = "C5", subcategory = "CC")
-  }))
-  CC_list <- split(CC_df$ensembl_gene, CC_df$gs_name)
-  
-  return(c(BP_list, MF_list, CC_list))
+  return(result)
 }
 
 #Create ranked statistics for fgsea

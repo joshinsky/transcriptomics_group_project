@@ -18,6 +18,7 @@ source("src/clustering.R")
 source("src/functional_class_scoring.R")
 source("src/p_value_integration.R")
 load("/home/projects/22140/exam_data/exam_functions.Rdata")
+set.seed(42)
 ```
 
 # Separate dataset analysis
@@ -202,19 +203,44 @@ enrich_all_95587 <- combine_enrichments(res_DESeq_95587,
 plot_cluster_enrichment(enrich_all_95587)
 ```
 
-#### ORA
+### ORA
 
 ```{r}
-msig <- load_msigdb()
+#Right now - only for BP. We can rerun with all pathways together/separately
+msig_BP <- load_msigdb(which = c("BP"))
 ```
 
 #### GSE173955
 
-```{r}
-
-```
+There are no significantly enriched clusters for this dataset. There are not enough significantly differentially expressed genes or isoform switches.
 
 #### GSE95587
+
+One of the clusters is significantly enriched for DESeq2-significant genes. There are no significant enrichments of DEXSeq genes, but the most significant cluster (p-value=0.164) will be analyzed.
+
+```{r}
+target_genes_DESeq95587 <- get_target_genes(enrich_all_95587, 
+                                            "DESeq2_95587", 
+                                            clusters_95587)
+
+target_genes_DEXSeq95587 <- get_target_genes(enrich_all_95587, 
+                                             "DEXSeq_95587", 
+                                             clusters_95587)
+```
+
+```{r}
+top10_bf_DESeq95587 <- run_fora(target_genes_DESeq95587, 
+                                clusters_95587, msig_BP, top_n = 20)
+top10_bf_DESeq95587
+```
+
+```{r}
+top10_bf_DEXSeq95587 <- run_fora(target_genes_DEXSeq95587, 
+                                 clusters_95587, msig_BP, top_n = 20)
+top10_bf_DEXSeq95587
+```
+
+## DEXSeq and DESeq2 - p-value integration
 
 ```{r}
 
