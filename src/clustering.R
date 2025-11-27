@@ -30,9 +30,9 @@ get_clusters <- function(filtered_subgraph){
   n_clusters <- sort(table(V(filtered_subgraph)$cluster), decreasing = TRUE)
   print(n_clusters)
   
-  clusters_df <- data_frame(gene_id = names(cluster_vec),
+  clusters_df <- data.frame(gene_id = names(cluster_vec),
                             cluster = as.integer(cluster_vec),
-                            stringAsFactors = FALSE)
+                            stringsAsFactors = FALSE)
   
   return(clusters_df)
 }
@@ -45,7 +45,10 @@ get_sig_DESeq_sets <- function(results_object, confid_level=0.05){
   }
 
 get_sig_DEXSeq_sets <- function(results_object, confid_level=0.05){
-  sig_set <- results_object$groupID[results_object$padj < confid_level]
+  results_fixed_NAs <- as_tibble(results_object) |> 
+    mutate(padj = if_else(is.na(padj), 1, padj))
+  
+  sig_set <- results_fixed_NAs$groupID[results_fixed_NAs$padj < confid_level]
   return(sig_set)
 }
 
@@ -86,8 +89,8 @@ enrich_method <- function(sig_set, clusters_df, min_size=10){
 }
 
 
-combine_enrichments <- function(res_DESeq_1, res_DESeq_2, res_DEXSeq_1, res_DEXSeq_2){
-  enrich_all <- bind_rows(res_DESeq_1, res_DESeq_2, res_DEXSeq_1, res_DEXSeq_2)
+combine_enrichments <- function(res_DESeq, res_DEXSeq){
+  enrich_all <- bind_rows(res_DESeq, res_DEXSeq)
   return(enrich_all)
 }
 

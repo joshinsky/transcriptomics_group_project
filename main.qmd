@@ -14,6 +14,9 @@ source("src/data_preparation.R")
 source("src/DESeq2.R")
 source("src/DEXSeq.R")
 source("src/virtual_pulldown.R")
+source("src/clustering.R")
+source("src/functional_class_scoring.R")
+source("src/p_value_integration.R")
 load("/home/projects/22140/exam_data/exam_functions.Rdata")
 ```
 
@@ -86,7 +89,7 @@ GSE173955_DEXSeq_results <- read_rds("res/GSE173955_DEXSeq_results.Rds")
 GSE95587_DEXSeq_results <- read_rds("res/GSE95587_DEXSeq_results.Rds")
 ```
 
-## DEXSeq and DESeq2 integration
+## DEXSeq and DESeq2 - network integration
 
 ### Virtual pulldown
 
@@ -96,9 +99,16 @@ load(file='/home/projects/22140/exercise7_ppi.Rdata')
 ppi_network <- graph_from_data_frame(ppi, directed = FALSE)
 ```
 
+#### GSE173955
+
 ```{r}
+# The numbers (n_deseq, n_dexseq) are specified because the dataset 
+# does not contain many significantly differentialy expressed genes or isoform 
+# switches
 seed_genes_GSE173955 <- get_seed_genes(GSE173955_DESeq2_results, 
-                                       GSE173955_DEXSeq_results)
+                                       GSE173955_DEXSeq_results,
+                                       n_deseq = 40,
+                                       n_dexseq = 20)
 
 GSE173955_subgraph <- virtual_pulldown(ppi_network, 
                                        seed_genes_GSE173955)
@@ -107,6 +117,8 @@ GSE173955_subgraph <- filtering_pulldown(GSE173955_subgraph,
                                          ppi_network,
                                          cutoff = 0.2)
 ```
+
+#### GSE95587
 
 ```{r}
 seed_genes_GSE95587 <- get_seed_genes(GSE95587_DESeq2_results, 
@@ -118,4 +130,92 @@ GSE95587_subgraph <- virtual_pulldown(ppi_network,
 GSE95587_subgraph <- filtering_pulldown(GSE95587_subgraph, 
                                         ppi_network,
                                         cutoff = 0.2)
+```
+
+### Clustering
+
+#### GSE173955
+
+```{r}
+#Get clusters
+clusters_173955 <- get_clusters(GSE173955_subgraph)
+```
+
+```{r}
+#Significant gene sets from DESeq2 and DEXSeq results
+sig_deseq173955 <- get_sig_DESeq_sets(GSE173955_DESeq2_results)
+sig_dexseq173955 <- get_sig_DEXSeq_sets(GSE173955_DEXSeq_results)
+```
+
+```{r}
+#Cluster enrichment of DESeq2 and DEXSeq genes
+res_DESeq_173955 <- enrich_method(sig_deseq173955, 
+                                  clusters_173955, 
+                                  min_size=10) |> 
+  mutate(method = "DESeq2_173955")
+
+res_DEXSeq_173955 <- enrich_method(sig_dexseq173955, 
+                                   clusters_173955, 
+                                   min_size=10)|> 
+  mutate(method = "DEXSeq_173955")
+```
+
+```{r}
+#Visualization - significant genes enrichment in clusters
+enrich_all_173955 <- combine_enrichments(res_DESeq_173955,
+                                         res_DEXSeq_173955)
+
+plot_cluster_enrichment(enrich_all_173955)
+```
+
+#### GSE95587
+
+```{r}
+#Get clusters
+clusters_95587 <- get_clusters(GSE95587_subgraph)
+```
+
+```{r}
+#Significant gene sets from DESeq2 and DEXSeq results
+sig_deseq95587 <- get_sig_DESeq_sets(GSE95587_DESeq2_results)
+sig_dexseq95587 <- get_sig_DEXSeq_sets(GSE95587_DEXSeq_results)
+```
+
+```{r}
+#Cluster enrichment of DESeq2 and DEXSeq genes
+res_DESeq_95587 <- enrich_method(sig_deseq95587, 
+                                 clusters_95587, 
+                                 min_size=10)|> 
+  mutate(method = "DESeq2_95587")
+
+res_DEXSeq_95587 <- enrich_method(sig_dexseq95587, 
+                                  clusters_95587, 
+                                  min_size=10)|> 
+  mutate(method = "DEXSeq_95587")
+```
+
+```{r}
+#Visualization - significant genes enrichment in clusters
+enrich_all_95587 <- combine_enrichments(res_DESeq_95587,
+                                         res_DEXSeq_95587)
+
+plot_cluster_enrichment(enrich_all_95587)
+```
+
+#### ORA
+
+```{r}
+msig <- load_msigdb()
+```
+
+#### GSE173955
+
+```{r}
+
+```
+
+#### GSE95587
+
+```{r}
+
 ```

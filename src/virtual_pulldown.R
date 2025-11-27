@@ -2,18 +2,22 @@ library("tidyverse")
 library("DEXSeq")
 library("igraph")
 
-get_seed_genes <- function(deseq_res, dexseq_res, n = 100){
+get_seed_genes <- function(deseq_res, dexseq_res, n_deseq = 100, n_dexseq = 100){
   #top 100 significant genes from deseq
   deseq_sig <- deseq_res |> 
     as.data.frame() |>
-    slice_min(padj, n = n)
+    slice_min(padj, n = n_deseq, with_ties = FALSE)
   deseq_genes <- rownames(deseq_sig)
 
   #top 100 significant genes from dexseq
-  dexseq_sig <- dexseq_res |> 
+  dexseq_genes <- dexseq_res |> 
     as.data.frame() |> 
-    slice_min(padj, n = n)
-  dexseq_genes <- rownames(dexseq_sig)
+    group_by(groupID) |>
+    slice_min(padj, n = 1, with_ties = FALSE) |>
+    ungroup() |>
+    mutate(padj = p.adjust(pvalue, method = 'fdr')) |>
+    slice_min(padj, n = n_dexseq, with_ties = FALSE) |>
+    pull(groupID)
   
   seeds <- unique(c(deseq_genes, dexseq_genes))
   return(seeds)
