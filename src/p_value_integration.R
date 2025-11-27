@@ -47,7 +47,7 @@ deseq_summarised <- function(deseq_results) {
     as.data.frame() |>
     rownames_to_column("gene_id") |>
     as_tibble() |>
-    select(
+    dplyr::select(
       gene_id,
       log2FC = log2FoldChange,
       pval_deseq2 = pvalue,
@@ -68,10 +68,10 @@ deseq_dexseq_join <- function(deseq_results, dexseq_results) {
   
   # Join
   joined_table <- deseq_df |>
-    select(gene_id, pval_deseq2) |>
+    dplyr::select(gene_id, pval_deseq2) |>
     inner_join(
       dexseq_results |> 
-        select(gene_id, pval_dexseq),
+        dplyr::select(gene_id, pval_dexseq),
       by = "gene_id"
     )
   
@@ -127,7 +127,7 @@ load_msigdb <- function() {
   }))
   CC_list <- split(CC_df$ensembl_gene, CC_df$gs_name)
   
-  return(list(BP = BP_list, MF = MF_list, CC = CC_list))
+  return(c(BP_list, MF_list, CC_list))
 }
 
 # function_6: Create ranked statistics for fgsea
@@ -154,13 +154,7 @@ run_fgsea<- function(stats, pathways, minSize = 15, maxSize = 5000, alpha = 0.05
   ) |>
     arrange(padj)  # sort by FDR
   
-  # Extract significant (padj < alpha) pathway names
-  sig_paths <- fgsea_res %>%
-    filter(padj < alpha) %>%
-    pull(pathway) %>%
-    unique()
-  
-  return(sig_paths)
+  return(fgsea_res)
 }
 
 # function_8: Draw a Venn diagram (DESeq2 vs DEXSeq)

@@ -112,17 +112,17 @@ GSE95587_sig_joint <- run_fgsea(
 ```
 
 ```{r}
-# # Venn: GSE173955
-# draw_venn_block(
-#   sig_sets_deseq2 = GSE173955_sig_deseq2,
-#   sig_sets_dexseq = GSE173955_sig_dexseq,
-# )
-# 
-# # Venn: GSE95587
-# draw_venn_block(
-#   sig_sets_deseq2 = GSE95587_sig_deseq2,
-#   sig_sets_dexseq = GSE95587_sig_dexseq,
-# )
+# Venn: GSE173955
+draw_venn_block(
+  sig_sets_deseq2 = GSE173955_sig_deseq2[GSE173955_sig_deseq2$padj < 0.05]$pathway,
+  sig_sets_dexseq = GSE173955_sig_dexseq[GSE173955_sig_dexseq$padj < 0.05]$pathway,
+)
+
+# Venn: GSE95587
+draw_venn_block(
+  sig_sets_deseq2 = GSE95587_sig_deseq2[GSE95587_sig_deseq2$padj < 0.05]$pathway,
+  sig_sets_dexseq = GSE95587_sig_dexseq[GSE95587_sig_dexseq$padj < 0.05]$pathway,
+)
 ```
 
 ```{r}
