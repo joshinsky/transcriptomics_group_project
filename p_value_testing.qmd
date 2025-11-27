@@ -9,6 +9,7 @@ library(readr)
 
 ```{r}
 source("src/p_value_integration.R")
+source("src/functional_class_scoring.R")
 load("/home/projects/22140/exam_data/exam_functions.Rdata")
 set.seed(42)
 ```

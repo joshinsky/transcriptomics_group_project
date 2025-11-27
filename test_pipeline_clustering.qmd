@@ -1,0 +1,148 @@
+---
+title: "test_pipeline"
+format: html
+---
+
+## Loading functions and libraries
+
+```{r}
+#| warning: false
+#| message: false
+
+source("src/data_preparation.R")
+source("src/DESeq2.R")
+source("src/DEXSeq.R")
+source("src/clustering.R")
+source("src/functional_class_scoring.R")
+load("/home/projects/22140/exam_data/exam_functions.Rdata")
+set.seed(42)
+```
+
+## Data loading and preparation
+
+```{r}
+GSE173955_meta_clean <- prep_GSE173955_meta()
+GSE95587_meta_clean  <- prep_GSE95587_meta()
+```
+
+```{r}
+ iso_GSE173955 <- loadIsoformCountMatrix("GSE173955")
+ ADGeneCount_GSE173955 <- extractGeneCountMatrixFromIsoCounts(iso_GSE173955)
+ 
+ iso_GSE95587 <- loadIsoformCountMatrix("GSE95587")
+ ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(iso_GSE95587)
+```
+
+## DESeq2 analysis
+
+```{r}
+GSE173955_DESeq2_results <- read_rds("/home/projects/exam_2025_22140_22150/group_11/GSE173955_DESeq2_results.Rds")
+```
+
+```{r}
+GSE95587_DESeq2_results <- read_rds("/home/projects/exam_2025_22140_22150/group_11/GSE95587_DESeq2_results.Rds")
+```
+
+## DEXSeq analysis
+
+```{r}
+GSE173955_DEXSeq_results <- read_rds("/home/projects/exam_2025_22140_22150/group_11/GSE173955_DEXSeq_results.Rds")
+```
+
+```{r}
+GSE95587_DEXSeq_results <- read_rds("/home/projects/exam_2025_22140_22150/group_11/GSE95587_DEXSeq_results.Rds")
+```
+
+## Virtual Pulldown
+
+```{r}
+source("src/virtual_pulldown.R")
+
+# return seeds
+seeds173955 <- get_seed_genes(GSE173955_DESeq2_results, GSE173955_DEXSeq_results, n = 100)
+seeds95587 <- get_seed_genes(GSE95587_DESeq2_results, GSE95587_DEXSeq_results, n=100)
+
+# create parent_graph
+load(file='/home/projects/22140/exercise7_ppi.Rdata')
+parentgraph <- graph_from_data_frame(ppi, directed = FALSE)
+
+# get filtered subgraphs
+subgraph173955 <- virtual_pulldown(parentgraph, seeds173955, order = 1)
+subgraph95587 <- virtual_pulldown(parentgraph, seeds95587, order=1)
+cutoff <- 0.2
+filtered_subgraph173955 <- filtering_pulldown(subgraph173955, parentgraph, cutoff)
+filtered_subgraph95587 <- filtering_pulldown(subgraph95587, parentgraph, cutoff)
+```
+
+## Clustering
+
+```{r}
+visualise_network(filtered_subgraph173955, seeds173955)
+visualise_network(filtered_subgraph95587, seeds95587)
+```
+
+```{r}
+# get cluster data frames
+clusters_df173955 <- get_clusters(filtered_subgraph173955)
+clusters_df95587 <- get_clusters(filtered_subgraph95587)
+
+# get all significant genes for DESeq2 and DEXSeq
+confidence_level <- 0.05
+sig_deseq173955 <- get_sig_DESeq_sets(GSE173955_DESeq2_results, confidence_level)
+sig_dexseq173955 <- get_sig_DEXSeq_sets(GSE173955_DEXSeq_results, confidence_level)
+sig_deseq95587 <- get_sig_DESeq_sets(GSE95587_DESeq2_results, confidence_level)
+sig_dexseq95587 <- get_sig_DEXSeq_sets(GSE95587_DEXSeq_results, confidence_level)
+
+# get enriched genes in the clusters
+res_DESeq_173955 <- enrich_method(sig_deseq173955, clusters_df173955, min_size=10) |> 
+  mutate(method = "DESeq2_173955")
+res_DEXSeq_173955 <- enrich_method(sig_dexseq173955, clusters_df173955, min_size=10)|> 
+  mutate(method = "DEXSeq_173955")
+res_DESeq_95587 <- enrich_method(sig_deseq95587, clusters_df95587, min_size=10)|> 
+  mutate(method = "DESeq2_95587")
+res_DEXSeq_95587 <- enrich_method(sig_dexseq95587, clusters_df95587, min_size=10)|> 
+  mutate(method = "DEXSeq_95587")
+
+# combine results into one table
+enrich_all <- combine_enrichments(res_DESeq_173955,
+                                  res_DEXSeq_173955,
+                                  res_DESeq_95587,
+                                  res_DEXSeq_95587)
+
+# plot results
+plot_cluster_enrichment(enrich_all)
+
+```
+
+## Biological Function
+
+```{r}
+# retrieve biological process GO terms
+msig <- load_msigdb()
+BP_list <- msig$BP
+```
+
+```{r}
+# get most significantly overenriched genes
+best_genes_DESeq173955 <- get_target_genes(enrich_all, "DESeq2_173955", clusters_df173955)
+best_genes_DEXSeq173955 <- get_target_genes(enrich_all, "DEXSeq_173955", clusters_df173955)
+best_genes_DESeq95587 <- get_target_genes(enrich_all, "DESeq2_95587", clusters_df95587)
+best_genes_DEXSeq95587 <- get_target_genes(enrich_all, "DEXSeq_95587", clusters_df95587)
+```
+
+```{r}
+# extract top 10 biological functions
+top10_bf_DESeq173955 <- get_biological_function(best_genes_DESeq173955, clusters_df173955, BP_list)
+top10_bf_DEXSeq173955 <- get_biological_function(best_genes_DEXSeq173955, clusters_df173955, BP_list)
+top10_bf_DESeq95587 <- get_biological_function(best_genes_DESeq95587, clusters_df95587, BP_list)
+top10_bf_DEXSeq95587 <- get_biological_function(best_genes_DEXSeq95587, clusters_df95587, BP_list)
+
+# combine results
+all_top_BPs <- bind_rows(top10_bf_DESeq173955,
+                     top10_bf_DEXSeq173955,
+                     top10_bf_DESeq95587,
+                     top10_bf_DEXSeq95587) |> 
+  distinct(pathway, .keep_all = TRUE) |> 
+  arrange(pathway) |> 
+  print()
+```
