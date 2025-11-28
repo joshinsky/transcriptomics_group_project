@@ -242,7 +242,7 @@ top_bf_DEXSeq95587
 
 ## DEXSeq and DESeq2 - p-value integration
 
-## Data preparation
+### Data preparation
 
 ```{r}
 # Summarising DEXSeq results
@@ -262,7 +262,7 @@ GSE173955_joined <- deseq_dexseq_join(GSE173955_DESeq2_augmented, GSE173955_DEXS
 GSE95587_joined <- deseq_dexseq_join(GSE95587_DESeq2_augmented, GSE95587_DEXSeq_augmented)
 ```
 
-## Integration
+### Integration
 
 ```{r}
 # p-value integration by Fisher's method
@@ -270,13 +270,13 @@ GSE173955_fisher <- combine_fisher(GSE173955_joined)
 GSE95587_fisher <- combine_fisher(GSE95587_joined)
 ```
 
-## FCS
+### FCS
 
 ```{r}
 msig_all <- load_msigdb()
 ```
 
-### GSE173955
+#### GSE173955
 
 ```{r}
 # Creating stats for FGSEA
@@ -322,8 +322,8 @@ sig_pathways_GSE173955_joint <- GSE173955_fgsea_joint[GSE173955_fgsea_joint$padj
 ```{r}
 # Venn: GSE173955
 draw_venn_block(
-  sig_sets_deseq2 = sig_pathways_GSE173955_deseq2,
-  sig_sets_dexseq = sig_pathways_GSE173955_dexseq,
+  sig_sets_1 = sig_pathways_GSE173955_deseq2,
+  sig_sets_2 = sig_pathways_GSE173955_dexseq,
 )
 ```
 
@@ -340,7 +340,7 @@ plot(-log10(GSE173955_fisher$pval_deseq2),
      -log10(GSE173955_fisher$joint_pval_fisher))
 ```
 
-#### Visualizations of pathway enrichment
+##### Visualizations of pathway enrichment
 
 ```{r}
 # Finding pathways that are uniquely significant after integration
@@ -377,7 +377,7 @@ TODO: Add more interesting visualizations; depending on what we want to include 
 
 TODO: Add visualizations of enrichment for the second dataset; same as before - depends on what we want to include in the report
 
-### GSE95587
+#### GSE95587
 
 ```{r}
 # Creating stats for FGSEA
@@ -415,8 +415,8 @@ GSE95587_fgsea_joint <- run_fgsea(
 ```{r}
 # Venn: GSE95587
 draw_venn_block(
-  sig_sets_deseq2 = GSE95587_fgsea_deseq2[GSE95587_fgsea_deseq2$padj < 0.05]$pathway,
-  sig_sets_dexseq = GSE95587_fgsea_dexseq[GSE95587_fgsea_dexseq$padj < 0.05]$pathway,
+  sig_sets_1 = GSE95587_fgsea_deseq2[GSE95587_fgsea_deseq2$padj < 0.05]$pathway,
+  sig_sets_2 = GSE95587_fgsea_dexseq[GSE95587_fgsea_dexseq$padj < 0.05]$pathway,
 )
 ```
 
@@ -435,6 +435,146 @@ plot(-log10(GSE95587_fisher$pval_deseq2),
 
 # Dataset integration
 
-```{r}
+## Network integration
 
+### Virtual pulldown
+
+```{r}
+seed_genes_joint <- get_seed_genes_for_datasets(GSE173955_fisher, GSE95587_fisher)
+
+joint_subgraph <- virtual_pulldown(ppi_network, seed_genes_joint)
+
+joint_subgraph <- filtering_pulldown(joint_subgraph, ppi_network, cutoff = 0.2)
 ```
+
+### Clustering
+
+```{r}
+# Clustering
+clusters_joint <- get_clusters(joint_subgraph)
+```
+
+```{r}
+# Significant gene sets from joint results
+sig_GSE173955_joint <- get_sig_joint_sets(GSE173955_fisher)
+sig_GSE95587_joint <- get_sig_joint_sets(GSE95587_fisher)
+```
+
+```{r}
+res_joint_173955 <- enrich_method(sig_GSE173955_joint, 
+                                  clusters_joint, 
+                                  min_size=10) |> 
+  mutate(method = "GSE173955")
+
+res_joint_95587 <- enrich_method(sig_GSE95587_joint, 
+                                 clusters_joint, 
+                                 min_size=10)|> 
+  mutate(method = "GSE95587")
+```
+
+```{r}
+# Visualization - significant genes enrichment in clusters
+enrich_all_joint <- combine_enrichments(res_joint_173955,
+                                        res_joint_95587)
+
+plot_cluster_enrichment(enrich_all_joint,
+                        title = "Enrichment of significant genes per cluster")
+```
+
+### ORA
+
+There are no significantly enriched clusters for either of the dataset. The most significant result from both datasets will be analyzed:
+
+-   GSE173955: p-value=0.113
+
+-   GSE95587: p-value=0.137
+
+```{r}
+target_genes_GSE173955 <- get_target_genes(enrich_all_joint, 
+                                            "GSE173955", 
+                                            clusters_joint)
+
+target_genes_GSE95587 <- get_target_genes(enrich_all_joint, 
+                                             "GSE95587", 
+                                             clusters_joint)
+```
+
+```{r}
+top_bf_GSE173955 <- run_fora(target_genes_GSE173955, 
+                             clusters_joint, msig_BP, top_n = 20)
+top_bf_GSE173955
+```
+
+```{r}
+top_bf_GSE95587 <- run_fora(target_genes_GSE95587, 
+                            clusters_joint, msig_BP, top_n = 20)
+top_bf_GSE95587
+```
+
+## P-value integration
+
+### Data preparation
+
+```{r}
+datasets_joined <- datasets_join(GSE95587_fisher, GSE173955_fisher,
+                                 "GSE95587", "GSE173955")
+```
+
+### Integration
+
+```{r}
+datasets_edgington <- combine_edgington(datasets_joined)
+```
+
+### FCS
+
+```{r}
+# Creating stats for FGSEA
+datasets_stats_joint <- create_stats(datasets_edgington, 
+                                      pvalue_col = "joint_pval_edgington",
+                                      id_col = "gene_id")
+```
+
+```{r}
+# FGSEA for integrated datasets
+datasets_fgsea_joint <- run_fgsea(
+  stats = datasets_stats_joint,
+  pathways = msig_all
+)
+```
+
+```{r}
+sig_pathways_datasets_joint <- datasets_fgsea_joint[datasets_fgsea_joint$padj < 0.05]$pathway
+```
+
+```{r}
+# Venn: joined datasets
+draw_venn_block(
+  sig_sets_1 = GSE95587_fgsea_joint[GSE95587_fgsea_joint$padj < 0.05]$pathway,
+  sig_sets_2 = GSE173955_fgsea_joint[GSE173955_fgsea_joint$padj < 0.05]$pathway,
+  category = c("GSE95587 (sets)", "GSE173955 (sets)")
+)
+```
+
+```{r}
+hist(GSE95587_stats_joint, breaks = 50, main="GSE95587 pvals")
+hist(GSE173955_stats_joint, breaks = 50, main="GSE173955 pvals")
+hist(datasets_stats_joint, breaks = 50, main="Edgington joint pvals")
+```
+
+```{r}
+# Checking for positive correlation for pvalues before and after integration
+plot(-log10(datasets_edgington$joint_pval_fisherGSE173955),
+     -log10(datasets_edgington$joint_pval_edgington))
+```
+
+```{r}
+plot(-log10(datasets_edgington$joint_pval_fisherGSE95587),
+     -log10(datasets_edgington$joint_pval_edgington))
+```
+
+# TODO: Interpret results
+
+-   Interpret results and get biological insights
+
+-   After that - add meaningful visualizations for the report

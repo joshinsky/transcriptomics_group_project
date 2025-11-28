@@ -58,20 +58,21 @@ run_fgsea<- function(stats, pathways, minSize = 15, maxSize = 5000, alpha = 0.05
   return(fgsea_res)
 }
 
-#Draw a Venn diagram (DESeq2 vs DEXSeq)
-draw_venn_block <- function(sig_sets_deseq2,
-                            sig_sets_dexseq,
-                            title = NULL) {
+#Draw a Venn diagram
+draw_venn_block <- function(sig_sets_1,
+                            sig_sets_2,
+                            title = NULL,
+                            category = c("DESeq2 (sets)", "DEXSeq (sets)")) {
   
-  # Draw a Venn diagram (DESeq2 vs DEXSeq)
+  # Draw a Venn diagram
   grid.newpage()
   venn.sets <- draw.pairwise.venn(
-    area1 = length(unique(sig_sets_deseq2)),  # DESeq2 unique count
-    area2 = length(unique(sig_sets_dexseq)),  # DEXSeq unique count
-    cross.area = length(intersect(unique(sig_sets_deseq2),
-                                  unique(sig_sets_dexseq))), # overlap
+    area1 = length(unique(sig_sets_1)),  # Set 1 unique count
+    area2 = length(unique(sig_sets_2)),  # Set 2 unique count
+    cross.area = length(intersect(unique(sig_sets_1),
+                                  unique(sig_sets_2))), # overlap
     
-    category = c("DESeq2 (sets)", "DEXSeq (sets)"),
+    category = category,
     
     fill = c("bisque", "deeppink4"),
     alpha = 0.6,

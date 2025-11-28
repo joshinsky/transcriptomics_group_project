@@ -89,14 +89,14 @@ enrich_method <- function(sig_set, clusters_df, min_size=10){
 }
 
 
-combine_enrichments <- function(res_DESeq, res_DEXSeq){
-  enrich_all <- bind_rows(res_DESeq, res_DEXSeq)
+combine_enrichments <- function(res_1, res_2){
+  enrich_all <- bind_rows(res_1, res_2)
   return(enrich_all)
 }
 
 
 # plotting
-plot_cluster_enrichment <- function(enrich_all){
+plot_cluster_enrichment <- function(enrich_all, title = "Enrichment of significant DESeq2/DEXSeq genes per cluster"){
   # create data frame
   plot_df <- enrich_all |> 
     mutate(
@@ -118,7 +118,7 @@ plot_cluster_enrichment <- function(enrich_all){
                shape = 21, alpha = 0.9, stroke = 0.2) +
     scale_size_area(name = "Odds ratio", max_size = 10) +
     scale_fill_viridis_c(name = expression(-log[10]("FDR"))) +
-    labs(title = "Enrichment of significant DESeq2/DEXSeq genes per cluster",
+    labs(title = title,
          x = NULL, y = "Cluster ID") +
     theme_minimal(base_size = 12) +
     theme(panel.grid.minor = element_blank(),
@@ -150,4 +150,13 @@ run_fora <- function(target_genes, clusters_df, pathways, top_n = 10){
   top_pathways <- tibble(pathway = top_res$pathway)
   
   return(top_pathways)
+}
+
+#### For dataset integration ####
+get_sig_joint_sets <- function(res_joint, conf_level = 0.05){
+  res_set <- res_joint |>
+    filter(padj_joint < conf_level) |>
+    pull(gene_id)
+  
+  return(res_set)
 }
