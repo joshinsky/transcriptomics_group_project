@@ -9,11 +9,19 @@ format: html
 #| warning: false
 #| message: false
 
+library("igraph")
 source("src/data_preparation.R")
 source("src/DESeq2.R")
 source("src/DEXSeq.R")
+source("src/virtual_pulldown.R")
+source("src/clustering.R")
+source("src/functional_class_scoring.R")
+source("src/p_value_integration.R")
 load("/home/projects/22140/exam_data/exam_functions.Rdata")
+set.seed(42)
 ```
+
+# Separate dataset analysis
 
 ## Data loading and preparation
 
@@ -23,11 +31,11 @@ GSE95587_meta_clean  <- prep_GSE95587_meta()
 ```
 
 ```{r}
- iso_GSE173955 <- loadIsoformCountMatrix("GSE173955")
- ADGeneCount_GSE173955 <- extractGeneCountMatrixFromIsoCounts(iso_GSE173955)
+iso_GSE173955 <- loadIsoformCountMatrix("GSE173955")
+ADGeneCount_GSE173955 <- extractGeneCountMatrixFromIsoCounts(iso_GSE173955)
  
- iso_GSE95587 <- loadIsoformCountMatrix("GSE95587")
- ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(iso_GSE95587)
+iso_GSE95587 <- loadIsoformCountMatrix("GSE95587")
+ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(iso_GSE95587)
 ```
 
 ## DESeq2 analysis
@@ -81,3 +89,492 @@ GSE173955_DEXSeq_results <- read_rds("res/GSE173955_DEXSeq_results.Rds")
 ```{r}
 GSE95587_DEXSeq_results <- read_rds("res/GSE95587_DEXSeq_results.Rds")
 ```
+
+## DEXSeq and DESeq2 - network integration
+
+### Virtual pulldown
+
+```{r}
+#Get ppi network
+load(file='/home/projects/22140/exercise7_ppi.Rdata')
+ppi_network <- graph_from_data_frame(ppi, directed = FALSE)
+```
+
+#### GSE173955
+
+```{r}
+# The numbers (n_deseq, n_dexseq) are specified because the dataset 
+# does not contain many significantly differentialy expressed genes or isoform 
+# switches
+seed_genes_GSE173955 <- get_seed_genes(GSE173955_DESeq2_results, 
+                                       GSE173955_DEXSeq_results,
+                                       n_deseq = 40,
+                                       n_dexseq = 20)
+
+GSE173955_subgraph <- virtual_pulldown(ppi_network, 
+                                       seed_genes_GSE173955)
+
+GSE173955_subgraph <- filtering_pulldown(GSE173955_subgraph, 
+                                         ppi_network,
+                                         cutoff = 0.2)
+```
+
+#### GSE95587
+
+```{r}
+seed_genes_GSE95587 <- get_seed_genes(GSE95587_DESeq2_results, 
+                                      GSE95587_DEXSeq_results)
+
+GSE95587_subgraph <- virtual_pulldown(ppi_network, 
+                                      seed_genes_GSE95587)
+
+GSE95587_subgraph <- filtering_pulldown(GSE95587_subgraph, 
+                                        ppi_network,
+                                        cutoff = 0.2)
+```
+
+### Clustering
+
+#### GSE173955
+
+```{r}
+#Get clusters
+clusters_173955 <- get_clusters(GSE173955_subgraph)
+```
+
+```{r}
+#Significant gene sets from DESeq2 and DEXSeq results
+sig_deseq173955 <- get_sig_DESeq_sets(GSE173955_DESeq2_results)
+sig_dexseq173955 <- get_sig_DEXSeq_sets(GSE173955_DEXSeq_results)
+```
+
+```{r}
+#Cluster enrichment of DESeq2 and DEXSeq genes
+res_DESeq_173955 <- enrich_method(sig_deseq173955, 
+                                  clusters_173955, 
+                                  min_size=10) |> 
+  mutate(method = "DESeq2_173955")
+
+res_DEXSeq_173955 <- enrich_method(sig_dexseq173955, 
+                                   clusters_173955, 
+                                   min_size=10)|> 
+  mutate(method = "DEXSeq_173955")
+```
+
+```{r}
+#Visualization - significant genes enrichment in clusters
+enrich_all_173955 <- combine_enrichments(res_DESeq_173955,
+                                         res_DEXSeq_173955)
+
+plot_cluster_enrichment(enrich_all_173955)
+```
+
+#### GSE95587
+
+```{r}
+#Get clusters
+clusters_95587 <- get_clusters(GSE95587_subgraph)
+```
+
+```{r}
+#Significant gene sets from DESeq2 and DEXSeq results
+sig_deseq95587 <- get_sig_DESeq_sets(GSE95587_DESeq2_results)
+sig_dexseq95587 <- get_sig_DEXSeq_sets(GSE95587_DEXSeq_results)
+```
+
+```{r}
+#Cluster enrichment of DESeq2 and DEXSeq genes
+res_DESeq_95587 <- enrich_method(sig_deseq95587, 
+                                 clusters_95587, 
+                                 min_size=10)|> 
+  mutate(method = "DESeq2_95587")
+
+res_DEXSeq_95587 <- enrich_method(sig_dexseq95587, 
+                                  clusters_95587, 
+                                  min_size=10)|> 
+  mutate(method = "DEXSeq_95587")
+```
+
+```{r}
+#Visualization - significant genes enrichment in clusters
+enrich_all_95587 <- combine_enrichments(res_DESeq_95587,
+                                         res_DEXSeq_95587)
+
+plot_cluster_enrichment(enrich_all_95587)
+```
+
+### ORA
+
+```{r}
+#Right now - only for BP. We can rerun with all pathways together/separately
+msig_BP <- load_msigdb(which = c("BP"))
+```
+
+#### GSE173955
+
+There are no significantly enriched clusters for this dataset. There are not enough significantly differentially expressed genes or isoform switches.
+
+#### GSE95587
+
+One of the clusters is significantly enriched for DESeq2-significant genes. There are no significant enrichments of DEXSeq genes, but the most significant cluster (p-value=0.164) will be analyzed.
+
+```{r}
+target_genes_DESeq95587 <- get_target_genes(enrich_all_95587, 
+                                            "DESeq2_95587", 
+                                            clusters_95587)
+
+target_genes_DEXSeq95587 <- get_target_genes(enrich_all_95587, 
+                                             "DEXSeq_95587", 
+                                             clusters_95587)
+```
+
+```{r}
+top_bf_DESeq95587 <- run_fora(target_genes_DESeq95587, 
+                                clusters_95587, msig_BP, top_n = 20)
+top_bf_DESeq95587
+```
+
+```{r}
+top_bf_DEXSeq95587 <- run_fora(target_genes_DEXSeq95587, 
+                                 clusters_95587, msig_BP, top_n = 20)
+top_bf_DEXSeq95587
+```
+
+## DEXSeq and DESeq2 - p-value integration
+
+### Data preparation
+
+```{r}
+# Summarising DEXSeq results
+GSE173955_DEXSeq_augmented <- dexseq_summarised(GSE173955_DEXSeq_results)
+GSE95587_DEXSeq_augmented <- dexseq_summarised(GSE95587_DEXSeq_results)
+```
+
+```{r}
+# Summarizing DESeq2 results
+GSE173955_DESeq2_augmented <- deseq_summarised(GSE173955_DESeq2_results)
+GSE95587_DESeq2_augmented <- deseq_summarised(GSE95587_DESeq2_results)
+```
+
+```{r}
+# Joining DESeq2 and DEXSeq
+GSE173955_joined <- deseq_dexseq_join(GSE173955_DESeq2_augmented, GSE173955_DEXSeq_augmented)
+GSE95587_joined <- deseq_dexseq_join(GSE95587_DESeq2_augmented, GSE95587_DEXSeq_augmented)
+```
+
+### Integration
+
+```{r}
+# p-value integration by Fisher's method
+GSE173955_fisher <- combine_fisher(GSE173955_joined)
+GSE95587_fisher <- combine_fisher(GSE95587_joined)
+```
+
+### FCS
+
+```{r}
+msig_all <- load_msigdb()
+```
+
+#### GSE173955
+
+```{r}
+# Creating stats for FGSEA
+GSE173955_stats_deseq <- create_stats(GSE173955_fisher, 
+                                      pvalue_col = "pval_deseq2",
+                                      id_col = "gene_id")
+
+GSE173955_stats_dexseq <- create_stats(GSE173955_fisher, 
+                                       pvalue_col = "pval_dexseq",
+                                       id_col = "gene_id")
+
+GSE173955_stats_joint <- create_stats(GSE173955_fisher, 
+                                      "joint_pval_fisher",
+                                      id_col = "gene_id")
+```
+
+```{r}
+# FGSEA for GSE173955
+GSE173955_fgsea_deseq2 <- run_fgsea(
+  stats = GSE173955_stats_deseq,
+  pathways = msig_all
+)
+
+GSE173955_fgsea_dexseq <- run_fgsea(
+  stats = GSE173955_stats_dexseq,
+  pathways = msig_all
+)
+
+GSE173955_fgsea_joint <- run_fgsea(
+  stats = GSE173955_stats_joint,
+  pathways = msig_all
+)
+```
+
+```{r}
+sig_pathways_GSE173955_deseq2 <- GSE173955_fgsea_deseq2[GSE173955_fgsea_deseq2$padj < 0.05]$pathway
+
+sig_pathways_GSE173955_dexseq <- GSE173955_fgsea_dexseq[GSE173955_fgsea_dexseq$padj < 0.05]$pathway
+
+sig_pathways_GSE173955_joint <- GSE173955_fgsea_joint[GSE173955_fgsea_joint$padj < 0.05]$pathway
+```
+
+```{r}
+# Venn: GSE173955
+draw_venn_block(
+  sig_sets_1 = sig_pathways_GSE173955_deseq2,
+  sig_sets_2 = sig_pathways_GSE173955_dexseq,
+)
+```
+
+```{r}
+# Checking for enrichment in p values
+hist(GSE173955_stats_deseq, breaks = 50, main="DESeq2 pvals")
+hist(GSE173955_stats_dexseq, breaks = 50, main="DEXSeq pvals")
+hist(GSE173955_stats_joint, breaks = 50, main="Fisher joint pvals")
+```
+
+```{r}
+#Checking for positive correlation for pvalues before and after integration
+plot(-log10(GSE173955_fisher$pval_deseq2),
+     -log10(GSE173955_fisher$joint_pval_fisher))
+```
+
+##### Visualizations of pathway enrichment
+
+```{r}
+# Finding pathways that are uniquely significant after integration
+sig_before_int_GSE173955 <- unique(c(sig_pathways_GSE173955_deseq2,
+                                     sig_pathways_GSE173955_dexseq))
+
+unique_after_int_GSE173955 <- setdiff(sig_pathways_GSE173955_joint, 
+                                      sig_before_int_GSE173955)
+
+GSE173955_joint_uniq_most_sig <- GSE173955_fgsea_joint |>
+  filter(pathway %in% unique_after_int_GSE173955) |>
+  slice_min(padj, n=10)
+
+GSE173955_joint_uniq_most_sig
+```
+
+```{r}
+# Visualizing the most significant pathway after integration (significant only after integration)
+visualize_enrichment(msig_all, 
+                     GSE173955_joint_uniq_most_sig$pathway[[1]], 
+                     GSE173955_stats_joint,
+                     method = "Integrated")
+visualize_enrichment(msig_all, 
+                     GSE173955_joint_uniq_most_sig$pathway[[1]], 
+                     GSE173955_stats_deseq,
+                     method = "DESeq2")
+visualize_enrichment(msig_all, 
+                     GSE173955_joint_uniq_most_sig$pathway[[1]], 
+                     GSE173955_stats_dexseq,
+                     method = "DEXSeq")
+```
+
+TODO: Add more interesting visualizations; depending on what we want to include in the report
+
+TODO: Add visualizations of enrichment for the second dataset; same as before - depends on what we want to include in the report
+
+#### GSE95587
+
+```{r}
+# Creating stats for FGSEA
+GSE95587_stats_deseq <- create_stats(GSE95587_fisher, 
+                                     pvalue_col = "pval_deseq2",
+                                     id_col = "gene_id")
+
+GSE95587_stats_dexseq <- create_stats(GSE95587_fisher, 
+                                      pvalue_col = "pval_dexseq",
+                                      id_col = "gene_id")
+
+GSE95587_stats_joint <- create_stats(GSE95587_fisher,
+                                     "joint_pval_fisher",
+                                     id_col = "gene_id")
+```
+
+```{r}
+# FGSEA for GSE95587
+GSE95587_fgsea_deseq2 <- run_fgsea(
+  stats = GSE95587_stats_deseq,
+  pathways = msig_all
+)
+
+GSE95587_fgsea_dexseq <- run_fgsea(
+  stats = GSE95587_stats_dexseq,
+  pathways = msig_all
+)
+
+GSE95587_fgsea_joint <- run_fgsea(
+  stats = GSE95587_stats_joint,
+  pathways = msig_all
+)
+```
+
+```{r}
+# Venn: GSE95587
+draw_venn_block(
+  sig_sets_1 = GSE95587_fgsea_deseq2[GSE95587_fgsea_deseq2$padj < 0.05]$pathway,
+  sig_sets_2 = GSE95587_fgsea_dexseq[GSE95587_fgsea_dexseq$padj < 0.05]$pathway,
+)
+```
+
+```{r}
+# Checking for enrichment in p values
+hist(GSE95587_stats_deseq, breaks = 50, main="DESeq2 pvals")
+hist(GSE95587_stats_dexseq, breaks = 50, main="DEXSeq pvals")
+hist(GSE95587_stats_joint, breaks = 50, main="Fisher joint pvals")
+```
+
+```{r}
+#Checking for positive correlation for pvalues before and after integration
+plot(-log10(GSE95587_fisher$pval_deseq2),
+     -log10(GSE95587_fisher$joint_pval_fisher))
+```
+
+# Dataset integration
+
+## Network integration
+
+### Virtual pulldown
+
+```{r}
+seed_genes_joint <- get_seed_genes_for_datasets(GSE173955_fisher, GSE95587_fisher)
+
+joint_subgraph <- virtual_pulldown(ppi_network, seed_genes_joint)
+
+joint_subgraph <- filtering_pulldown(joint_subgraph, ppi_network, cutoff = 0.2)
+```
+
+### Clustering
+
+```{r}
+# Clustering
+clusters_joint <- get_clusters(joint_subgraph)
+```
+
+```{r}
+# Significant gene sets from joint results
+sig_GSE173955_joint <- get_sig_joint_sets(GSE173955_fisher)
+sig_GSE95587_joint <- get_sig_joint_sets(GSE95587_fisher)
+```
+
+```{r}
+res_joint_173955 <- enrich_method(sig_GSE173955_joint, 
+                                  clusters_joint, 
+                                  min_size=10) |> 
+  mutate(method = "GSE173955")
+
+res_joint_95587 <- enrich_method(sig_GSE95587_joint, 
+                                 clusters_joint, 
+                                 min_size=10)|> 
+  mutate(method = "GSE95587")
+```
+
+```{r}
+# Visualization - significant genes enrichment in clusters
+enrich_all_joint <- combine_enrichments(res_joint_173955,
+                                        res_joint_95587)
+
+plot_cluster_enrichment(enrich_all_joint,
+                        title = "Enrichment of significant genes per cluster")
+```
+
+### ORA
+
+There are no significantly enriched clusters for either of the dataset. The most significant result from both datasets will be analyzed:
+
+-   GSE173955: p-value=0.113
+
+-   GSE95587: p-value=0.137
+
+```{r}
+target_genes_GSE173955 <- get_target_genes(enrich_all_joint, 
+                                            "GSE173955", 
+                                            clusters_joint)
+
+target_genes_GSE95587 <- get_target_genes(enrich_all_joint, 
+                                             "GSE95587", 
+                                             clusters_joint)
+```
+
+```{r}
+top_bf_GSE173955 <- run_fora(target_genes_GSE173955, 
+                             clusters_joint, msig_BP, top_n = 20)
+top_bf_GSE173955
+```
+
+```{r}
+top_bf_GSE95587 <- run_fora(target_genes_GSE95587, 
+                            clusters_joint, msig_BP, top_n = 20)
+top_bf_GSE95587
+```
+
+## P-value integration
+
+### Data preparation
+
+```{r}
+datasets_joined <- datasets_join(GSE95587_fisher, GSE173955_fisher,
+                                 "GSE95587", "GSE173955")
+```
+
+### Integration
+
+```{r}
+datasets_edgington <- combine_edgington(datasets_joined)
+```
+
+### FCS
+
+```{r}
+# Creating stats for FGSEA
+datasets_stats_joint <- create_stats(datasets_edgington, 
+                                      pvalue_col = "joint_pval_edgington",
+                                      id_col = "gene_id")
+```
+
+```{r}
+# FGSEA for integrated datasets
+datasets_fgsea_joint <- run_fgsea(
+  stats = datasets_stats_joint,
+  pathways = msig_all
+)
+```
+
+```{r}
+sig_pathways_datasets_joint <- datasets_fgsea_joint[datasets_fgsea_joint$padj < 0.05]$pathway
+```
+
+```{r}
+# Venn: joined datasets
+draw_venn_block(
+  sig_sets_1 = GSE95587_fgsea_joint[GSE95587_fgsea_joint$padj < 0.05]$pathway,
+  sig_sets_2 = GSE173955_fgsea_joint[GSE173955_fgsea_joint$padj < 0.05]$pathway,
+  category = c("GSE95587 (sets)", "GSE173955 (sets)")
+)
+```
+
+```{r}
+hist(GSE95587_stats_joint, breaks = 50, main="GSE95587 pvals")
+hist(GSE173955_stats_joint, breaks = 50, main="GSE173955 pvals")
+hist(datasets_stats_joint, breaks = 50, main="Edgington joint pvals")
+```
+
+```{r}
+# Checking for positive correlation for pvalues before and after integration
+plot(-log10(datasets_edgington$joint_pval_fisherGSE173955),
+     -log10(datasets_edgington$joint_pval_edgington))
+```
+
+```{r}
+plot(-log10(datasets_edgington$joint_pval_fisherGSE95587),
+     -log10(datasets_edgington$joint_pval_edgington))
+```
+
+# TODO: Interpret results
+
+-   Interpret results and get biological insights
+
+-   After that - add meaningful visualizations for the report

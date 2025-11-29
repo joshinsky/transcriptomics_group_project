@@ -1,25 +1,34 @@
 library("msigdbr")
-library("dplyr")
+library("tidyverse")
 
 #Load MSigDB Gene Ontology gene sets (BP, MF, CC)
-load_msigdb <- function() {
+load_msigdb <- function(which = c("BP", "MF", "CC")) {
+  result <- c()
+  if("BP" %in% which){
+    BP_df <- suppressMessages(suppressWarnings({
+      msigdbr(species = "human", category = "C5", subcategory = "BP")
+    }))
+    BP_list <- split(BP_df$ensembl_gene, BP_df$gs_name)
+    result <- append(result, BP_list)
+  }
   
-  BP_df <- suppressMessages(suppressWarnings({
-    msigdbr(species = "human", category = "C5", subcategory = "BP")
-  }))
-  BP_list <- split(BP_df$ensembl_gene, BP_df$gs_name)
+  if("MF" %in% which){
+    MF_df <- suppressMessages(suppressWarnings({
+      msigdbr(species = "human", category = "C5", subcategory = "MF")
+    }))
+    MF_list <- split(MF_df$ensembl_gene, MF_df$gs_name)
+    result <- append(result, MF_list)
+  }
   
-  MF_df <- suppressMessages(suppressWarnings({
-    msigdbr(species = "human", category = "C5", subcategory = "MF")
-  }))
-  MF_list <- split(MF_df$ensembl_gene, MF_df$gs_name)
+  if("CC" %in% which){
+    CC_df <- suppressMessages(suppressWarnings({
+      msigdbr(species = "human", category = "C5", subcategory = "CC")
+    }))
+    CC_list <- split(CC_df$ensembl_gene, CC_df$gs_name)
+    result <- append(result, CC_list)
+  }
   
-  CC_df <- suppressMessages(suppressWarnings({
-    msigdbr(species = "human", category = "C5", subcategory = "CC")
-  }))
-  CC_list <- split(CC_df$ensembl_gene, CC_df$gs_name)
-  
-  return(c(BP_list, MF_list, CC_list))
+  return(result)
 }
 
 #Create ranked statistics for fgsea
@@ -49,20 +58,21 @@ run_fgsea<- function(stats, pathways, minSize = 15, maxSize = 5000, alpha = 0.05
   return(fgsea_res)
 }
 
-#Draw a Venn diagram (DESeq2 vs DEXSeq)
-draw_venn_block <- function(sig_sets_deseq2,
-                            sig_sets_dexseq,
-                            title = NULL) {
+#Draw a Venn diagram
+draw_venn_block <- function(sig_sets_1,
+                            sig_sets_2,
+                            title = NULL,
+                            category = c("DESeq2 (sets)", "DEXSeq (sets)")) {
   
-  # Draw a Venn diagram (DESeq2 vs DEXSeq)
+  # Draw a Venn diagram
   grid.newpage()
   venn.sets <- draw.pairwise.venn(
-    area1 = length(unique(sig_sets_deseq2)),  # DESeq2 unique count
-    area2 = length(unique(sig_sets_dexseq)),  # DEXSeq unique count
-    cross.area = length(intersect(unique(sig_sets_deseq2),
-                                  unique(sig_sets_dexseq))), # overlap
+    area1 = length(unique(sig_sets_1)),  # Set 1 unique count
+    area2 = length(unique(sig_sets_2)),  # Set 2 unique count
+    cross.area = length(intersect(unique(sig_sets_1),
+                                  unique(sig_sets_2))), # overlap
     
-    category = c("DESeq2 (sets)", "DEXSeq (sets)"),
+    category = category,
     
     fill = c("bisque", "deeppink4"),
     alpha = 0.6,
@@ -77,4 +87,10 @@ draw_venn_block <- function(sig_sets_deseq2,
   if (!is.null(title)) {
     grid.text(title, y = unit(0.95, "npc"), gp = gpar(fontsize = 16, fontface = "bold"))
   }
+}
+
+visualize_enrichment <- function(msig, pathway_name, stats, method){
+  plotEnrichment(msig[[pathway_name]], stats) +
+    ggplot2::labs(title = paste0("Enrichment: ", pathway_name),
+                  subtitle = paste0("Stats from: ", method))
 }

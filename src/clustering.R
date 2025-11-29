@@ -30,9 +30,9 @@ get_clusters <- function(filtered_subgraph){
   n_clusters <- sort(table(V(filtered_subgraph)$cluster), decreasing = TRUE)
   print(n_clusters)
   
-  clusters_df <- data_frame(gene_id = names(cluster_vec),
+  clusters_df <- data.frame(gene_id = names(cluster_vec),
                             cluster = as.integer(cluster_vec),
-                            stringAsFactors = FALSE)
+                            stringsAsFactors = FALSE)
   
   return(clusters_df)
 }
@@ -45,7 +45,10 @@ get_sig_DESeq_sets <- function(results_object, confid_level=0.05){
   }
 
 get_sig_DEXSeq_sets <- function(results_object, confid_level=0.05){
-  sig_set <- results_object$groupID[results_object$padj < confid_level]
+  results_fixed_NAs <- as_tibble(results_object) |> 
+    mutate(padj = if_else(is.na(padj), 1, padj))
+  
+  sig_set <- results_fixed_NAs$groupID[results_fixed_NAs$padj < confid_level]
   return(sig_set)
 }
 
@@ -86,14 +89,14 @@ enrich_method <- function(sig_set, clusters_df, min_size=10){
 }
 
 
-combine_enrichments <- function(res_DESeq_1, res_DESeq_2, res_DEXSeq_1, res_DEXSeq_2){
-  enrich_all <- bind_rows(res_DESeq_1, res_DESeq_2, res_DEXSeq_1, res_DEXSeq_2)
+combine_enrichments <- function(res_1, res_2){
+  enrich_all <- bind_rows(res_1, res_2)
   return(enrich_all)
 }
 
 
 # plotting
-plot_cluster_enrichment <- function(enrich_all){
+plot_cluster_enrichment <- function(enrich_all, title = "Enrichment of significant DESeq2/DEXSeq genes per cluster"){
   # create data frame
   plot_df <- enrich_all |> 
     mutate(
@@ -115,13 +118,12 @@ plot_cluster_enrichment <- function(enrich_all){
                shape = 21, alpha = 0.9, stroke = 0.2) +
     scale_size_area(name = "Odds ratio", max_size = 10) +
     scale_fill_viridis_c(name = expression(-log[10]("FDR"))) +
-    labs(title = "Enrichment of significant DESeq2/DEXSeq genes per cluster",
+    labs(title = title,
          x = NULL, y = "Cluster ID") +
     theme_minimal(base_size = 12) +
     theme(panel.grid.minor = element_blank(),
           axis.text.y = element_text(size = 8))
 }
-
 
 # assign biological function
 get_target_genes <- function(enrich_all, de_dex_method, clusters_df){
@@ -139,13 +141,22 @@ get_target_genes <- function(enrich_all, de_dex_method, clusters_df){
 }
 
 
-get_biological_function <- function(best_genes, clusters_df, BP_list){
+run_fora <- function(target_genes, clusters_df, pathways, top_n = 10){
   
   background <- unique(clusters_df$gene_id)
   
-  BP_gsea <- fora(BP_list, best_genes, background)
-  top10_bp <- head(BP_gsea[order(BP_gsea$padj, BP_gsea$pval), ], 10)
-  top10_pathways <- tibble(pathway = top10_bp$pathway)
+  fora_res <- fora(pathways, target_genes, background)
+  top_res <- head(fora_res[order(fora_res$padj, fora_res$pval), ], top_n)
+  top_pathways <- tibble(pathway = top_res$pathway)
   
-  return(top10_pathways)
+  return(top_pathways)
+}
+
+#### For dataset integration ####
+get_sig_joint_sets <- function(res_joint, conf_level = 0.05){
+  res_set <- res_joint |>
+    filter(padj_joint < conf_level) |>
+    pull(gene_id)
+  
+  return(res_set)
 }

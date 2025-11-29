@@ -41,7 +41,7 @@ dexseq_summarised <- function(dexseq_results){
   return(dexseq_augmented)
 }
 
-#function_1: standardizing DESeq2 results
+#function_2: standardizing DESeq2 results
 deseq_summarised <- function(deseq_results) {
   deseq_augmented <- deseq_results |>
     as.data.frame() |>
@@ -93,18 +93,47 @@ combine_fisher <- function(deseq_dexseq_joined) {
     ungroup()
   
   # Multiple testing correction + condition for significance
-  deseq_dexseq_joined_augmented|>
+  deseq_dexseq_joined_augmented <- deseq_dexseq_joined_augmented |>
     mutate(
       padj_deseq2 = p.adjust(pval_deseq2, method = "BH"),
       padj_dexseq = p.adjust(pval_dexseq, method = "BH"),
       
       # FDR-correct Fisher-combined p-values
-      padj_joint = p.adjust(joint_pval_fisher, method = "BH"),
-      
-      sig_deseq2 = padj_deseq2 < 0.05,
-      sig_dexseq = padj_dexseq < 0.05,
-      sig_joint = padj_joint < 0.05
+      padj_joint = p.adjust(joint_pval_fisher, method = "BH")
     )
   
   return(deseq_dexseq_joined_augmented)
+}
+
+#### For dataset integration ####
+datasets_join <- function(joint_res_1, joint_res_2, dataset1_name, dataset2_name){
+  joint_res_1_subset <- joint_res_1 |>
+    dplyr::select(gene_id, joint_pval_fisher)
+  
+  joint_res_2_subset <- joint_res_2 |>
+    dplyr::select(gene_id, joint_pval_fisher)
+  
+  joint_results <- joint_res_1_subset |>
+    inner_join(joint_res_2_subset, by = "gene_id", suffix = c(dataset1_name, dataset2_name))
+  
+  return(joint_results)
+}
+
+combine_edgington <- function(datasets_joined){
+  datasets_joined_augmented <- datasets_joined |>
+    rowwise() |>
+    mutate(
+      joint_pval_edgington = metap::sump(c(joint_pval_fisherGSE173955, 
+                                           joint_pval_fisherGSE95587))$p
+    ) |>
+    ungroup()
+  
+  datasets_joined_augmented <- datasets_joined_augmented |>
+    mutate(
+      padj_GSE173955 = p.adjust(joint_pval_fisherGSE173955, method = "BH"),
+      padj_GSE95587 = p.adjust(joint_pval_fisherGSE95587, method = "BH"),
+      padj_joint = p.adjust(joint_pval_edgington, method = "BH"),
+    )
+  
+  return(datasets_joined_augmented)
 }
