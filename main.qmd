@@ -17,6 +17,7 @@ source("src/virtual_pulldown.R")
 source("src/clustering.R")
 source("src/functional_class_scoring.R")
 source("src/p_value_integration.R")
+source("src/vulcano.R")
 load("/home/projects/22140/exam_data/exam_functions.Rdata")
 set.seed(42)
 ```
@@ -572,6 +573,51 @@ plot(-log10(datasets_edgington$joint_pval_fisherGSE173955),
 plot(-log10(datasets_edgington$joint_pval_fisherGSE95587),
      -log10(datasets_edgington$joint_pval_edgington))
 ```
+
+```{r}
+vulcano_fgsea_plot(
+  GSE173955_fgsea_deseq2,
+  title = "GSE173955 – DESeq2 – pathway volcano"
+)
+
+vulcano_fgsea_plot(
+  GSE173955_fgsea_dexseq,
+  title = "GSE173955 – DEXSeq – pathway volcano"
+)
+
+vulcano_fgsea_plot(
+  GSE173955_fgsea_joint,
+  title = "GSE173955 – integrated DESeq2 + DEXSeq (Fisher) – pathway volcano"
+)
+```
+
+```{r}
+vulcano_fgsea_plot(
+  GSE95587_fgsea_deseq2,
+  title = "GSE95587 – DESeq2 – pathway volcano"
+)
+
+vulcano_fgsea_plot(
+  GSE95587_fgsea_dexseq,
+  title = "GSE95587 – DEXSeq – pathway volcano"
+)
+
+vulcano_fgsea_plot(
+  GSE95587_fgsea_joint,
+  title = "GSE95587 – integrated DESeq2 + DEXSeq (Fisher) – pathway volcano"
+)
+```
+
+```{r}
+vulcano_fgsea_plot(
+  datasets_fgsea_joint,
+  title = "Integrated datasets (GSE173955 + GSE95587) – Edgington joint – pathway volcano"
+)
+```
+
+
+
+
 
 # TODO: Interpret results
 
