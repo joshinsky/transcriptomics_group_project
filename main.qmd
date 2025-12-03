@@ -629,7 +629,7 @@ plots <- list(
 )
 
 # one-liner export, all 7×5 inches (same aspect ratio)
-iwalk(plots, ~ ggsave(file.path("res", .y), .x, width = 7, height = 5, dpi = 300))
+iwalk(plots, ~ ggsave(file.path("res", .y), .x, width = 7, height = 5, dpi = 300, bg = "white"))
 ```
 
 
