@@ -615,6 +615,23 @@ vulcano_fgsea_plot(
 )
 ```
 
+```{r}
+library(purrr)
+
+plots <- list(
+  "volc_GSE173955_DESeq2.png"   = vulcano_fgsea_plot(GSE173955_fgsea_deseq2,  title = "GSE173955 – DESeq2"),
+  "volc_GSE173955_DEXSeq.png"   = vulcano_fgsea_plot(GSE173955_fgsea_dexseq,  title = "GSE173955 – DEXSeq"),
+  "volc_GSE173955_joint.png"    = vulcano_fgsea_plot(GSE173955_fgsea_joint,   title = "GSE173955 – Fisher joint"),
+  "volc_GSE95587_DESeq2.png"    = vulcano_fgsea_plot(GSE95587_fgsea_deseq2,   title = "GSE95587 – DESeq2"),
+  "volc_GSE95587_DEXSeq.png"    = vulcano_fgsea_plot(GSE95587_fgsea_dexseq,   title = "GSE95587 – DEXSeq"),
+  "volc_GSE95587_joint.png"     = vulcano_fgsea_plot(GSE95587_fgsea_joint,    title = "GSE95587 – Fisher joint"),
+  "volc_joint_Edgington.png"    = vulcano_fgsea_plot(datasets_fgsea_joint,    title = "Integrated – Edgington joint")
+)
+
+# one-liner export, all 7×5 inches (same aspect ratio)
+iwalk(plots, ~ ggsave(file.path("res", .y), .x, width = 7, height = 5, dpi = 300))
+```
+
 
 
 
