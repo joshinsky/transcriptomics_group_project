@@ -41,25 +41,25 @@ ADGeneCount_GSE95587 <- extractGeneCountMatrixFromIsoCounts(iso_GSE95587)
 ## DESeq2 analysis
 
 ```{r}
-# GSE173955_DESeq2_results <- DESeq2_analysis(ADGeneCount_GSE173955, 
+# GSE173955_DESeq2_results <- DESeq2_analysis(ADGeneCount_GSE173955,
 #                                     GSE173955_meta_clean,
 #                                     design = ~ gender + age_standardized + condition)
 # write_rds(GSE173955_DESeq2_results, "res/GSE173955_DESeq2_results.Rds")
 ```
 
 ```{r}
-GSE173955_DESeq2_results <- read_rds("res/GSE173955_DESeq2_results.Rds")
+GSE173955_DESeq2_results <- read_rds("/home/projects/exam_2025_22140_22150/group_11/GSE173955_DESeq2_results.Rds")
 ```
 
 ```{r}
-# GSE95587_DESeq2_results <- DESeq2_analysis(ADGeneCount_GSE95587, 
+# GSE95587_DESeq2_results <- DESeq2_analysis(ADGeneCount_GSE95587,
 #                                     GSE95587_meta_clean,
 #                                     design = ~ gender + age_standardized + condition)
 # write_rds(GSE95587_DESeq2_results, "res/GSE95587_DESeq2_results.Rds")
 ```
 
 ```{r}
-GSE95587_DESeq2_results <- read_rds("res/GSE95587_DESeq2_results.Rds")
+GSE95587_DESeq2_results <- read_rds("/home/projects/exam_2025_22140_22150/group_11/GSE95587_DESeq2_results.Rds")
 ```
 
 ## DEXSeq analysis
@@ -74,7 +74,7 @@ GSE95587_DESeq2_results <- read_rds("res/GSE95587_DESeq2_results.Rds")
 ```
 
 ```{r}
-GSE173955_DEXSeq_results <- read_rds("res/GSE173955_DEXSeq_results.Rds")
+GSE173955_DEXSeq_results <- read_rds("/home/projects/exam_2025_22140_22150/group_11/GSE173955_DEXSeq_results.Rds")
 ```
 
 ```{r}
@@ -87,7 +87,7 @@ GSE173955_DEXSeq_results <- read_rds("res/GSE173955_DEXSeq_results.Rds")
 ```
 
 ```{r}
-GSE95587_DEXSeq_results <- read_rds("res/GSE95587_DEXSeq_results.Rds")
+GSE95587_DEXSeq_results <- read_rds("/home/projects/exam_2025_22140_22150/group_11/GSE95587_DEXSeq_results.Rds")
 ```
 
 ## DEXSeq and DESeq2 - network integration
@@ -368,8 +368,18 @@ hist(GSE173955_stats_joint, breaks = 50, main="Fisher joint pvals")
 
 ```{r}
 #Checking for positive correlation for pvalues before and after integration
-plot(-log10(GSE173955_fisher$pval_deseq2),
-     -log10(GSE173955_fisher$joint_pval_fisher))
+Integrated_p_GSE173955 <- ggplot(GSE173955_fisher,
+       aes(x = -log10(pval_deseq2),
+           y = -log10(joint_pval_fisher))) +
+  geom_point(alpha = 0.15) +
+  theme_minimal() +
+  labs(
+    x = "-log10(deseq2 p GSE173955)",
+    y = "-log10(joint p GSE173955)",
+    title = "Integrated p values vs. Deseq2 GSE173955"
+  )
+Integrated_p_GSE173955
+ggsave(filename = "Integrated_p_GSE173955.png", plot = Integrated_p_GSE173955, device = "png", bg = "white",path = "res")
 ```
 
 ##### Visualizations of pathway enrichment
@@ -461,8 +471,18 @@ hist(GSE95587_stats_joint, breaks = 50, main="Fisher joint pvals")
 
 ```{r}
 #Checking for positive correlation for pvalues before and after integration
-plot(-log10(GSE95587_fisher$pval_deseq2),
-     -log10(GSE95587_fisher$joint_pval_fisher))
+Integrated_p_GSE95587 <- ggplot(GSE95587_fisher,
+       aes(x = -log10(pval_deseq2),
+           y = -log10(joint_pval_fisher))) +
+  geom_point(alpha = 0.15) +
+  theme_minimal() +
+  labs(
+    x = "-log10(deseq2 p GSE95587)",
+    y = "-log10(joint p GSE95587)",
+    title = "Integrated p values vs. Deseq2 GSE95587"
+  )
+Integrated_p_GSE95587
+ggsave(filename = "Integrated_p_GSE95587.png", plot = Integrated_p_GSE95587, device = "png", bg = "white",path = "res")
 ```
 
 # Dataset integration
@@ -624,16 +644,25 @@ hist(GSE173955_stats_joint, breaks = 50, main="GSE173955 pvals")
 hist(datasets_stats_joint, breaks = 50, main="Edgington joint pvals")
 ```
 
-```{r}
-# Checking for positive correlation for pvalues before and after integration
-plot(-log10(datasets_edgington$joint_pval_fisherGSE173955),
-     -log10(datasets_edgington$joint_pval_edgington))
-```
+
 
 ```{r}
-plot(-log10(datasets_edgington$joint_pval_fisherGSE95587),
-     -log10(datasets_edgington$joint_pval_edgington))
+# Checking for positive correlation for pvalues before and after integration
+edgington_scatterplot <- 
+  ggplot(datasets_edgington,
+       aes(x = -log10(joint_pval_fisherGSE173955),
+           y = -log10(joint_pval_edgington))) +
+  geom_point(alpha = 0.15) +
+  theme_minimal() +
+  labs(
+    x = "-log10(Fisher p GSE173955)",
+    y = "-log10(Edgington p)",
+    title = "Edgington integrated vs. Fisher GSE173955"
+  )
+edgington_scatterplot
+ggsave(filename = "edgington_scatterplot.png", plot = edgington_scatterplot, device = "png", bg = "white",path = "res")
 ```
+
 
 # TODO: Interpret results
 
