@@ -209,6 +209,8 @@ plot_cluster_enrichment(enrich_all_95587)
 ```{r}
 #Right now - only for BP. We can rerun with all pathways together/separately
 msig_BP <- load_msigdb(which = c("BP"))
+msig_MF <- load_msigdb(which = c("MF"))
+msig_CC <- load_msigdb(which = c("CC"))
 ```
 
 #### GSE173955
@@ -230,15 +232,45 @@ target_genes_DEXSeq95587 <- get_target_genes(enrich_all_95587,
 ```
 
 ```{r}
-top_bf_DESeq95587 <- run_fora(target_genes_DESeq95587, 
+top_bp_DESeq95587 <- run_fora(target_genes_DESeq95587, 
                                 clusters_95587, msig_BP, top_n = 20)
-top_bf_DESeq95587
+top_mf_DESeq95587 <- run_fora(target_genes_DESeq95587, 
+                                clusters_95587, msig_MF, top_n = 20)
+top_cc_DESeq95587 <- run_fora(target_genes_DESeq95587, 
+                                clusters_95587, msig_CC, top_n = 20)
 ```
 
 ```{r}
-top_bf_DEXSeq95587 <- run_fora(target_genes_DEXSeq95587, 
+top_bp_DESeq95587
+```
+
+```{r}
+top_mf_DESeq95587
+```
+
+```{r}
+top_cc_DESeq95587
+```
+
+```{r}
+top_bp_DEXSeq95587 <- run_fora(target_genes_DEXSeq95587, 
                                  clusters_95587, msig_BP, top_n = 20)
-top_bf_DEXSeq95587
+top_mf_DEXSeq95587 <- run_fora(target_genes_DEXSeq95587, 
+                                 clusters_95587, msig_MF, top_n = 20)
+top_cc_DEXSeq95587 <- run_fora(target_genes_DEXSeq95587, 
+                                 clusters_95587, msig_CC, top_n = 20)
+```
+
+```{r}
+top_bp_DEXSeq95587
+```
+
+```{r}
+top_mf_DEXSeq95587
+```
+
+```{r}
+top_cc_DEXSeq95587
 ```
 
 ## DEXSeq and DESeq2 - p-value integration
@@ -501,15 +533,45 @@ target_genes_GSE95587 <- get_target_genes(enrich_all_joint,
 ```
 
 ```{r}
-top_bf_GSE173955 <- run_fora(target_genes_GSE173955, 
+top_bp_GSE173955 <- run_fora(target_genes_GSE173955, 
                              clusters_joint, msig_BP, top_n = 20)
-top_bf_GSE173955
+top_mf_GSE173955 <- run_fora(target_genes_GSE173955, 
+                             clusters_joint, msig_MF, top_n = 20)
+top_cc_GSE173955 <- run_fora(target_genes_GSE173955, 
+                             clusters_joint, msig_CC, top_n = 20)
 ```
 
 ```{r}
-top_bf_GSE95587 <- run_fora(target_genes_GSE95587, 
+top_bp_GSE173955
+```
+
+```{r}
+top_mf_GSE173955
+```
+
+```{r}
+top_cc_GSE173955
+```
+
+```{r}
+top_bp_GSE95587 <- run_fora(target_genes_GSE95587, 
                             clusters_joint, msig_BP, top_n = 20)
-top_bf_GSE95587
+top_mf_GSE95587 <- run_fora(target_genes_GSE95587, 
+                            clusters_joint, msig_MF, top_n = 20)
+top_cc_GSE95587 <- run_fora(target_genes_GSE95587, 
+                            clusters_joint, msig_CC, top_n = 20)
+```
+
+```{r}
+top_bp_GSE95587
+```
+
+```{r}
+top_mf_GSE95587
+```
+
+```{r}
+top_cc_GSE95587
 ```
 
 ## P-value integration
