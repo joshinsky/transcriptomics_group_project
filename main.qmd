@@ -219,7 +219,7 @@ There are no significantly enriched clusters for this dataset. There are not eno
 
 #### GSE95587
 
-One of the clusters is significantly enriched for DESeq2-significant genes. There are no significant enrichments of DEXSeq genes, but the most significant cluster (p-value=0.164) will be analyzed.
+One of the clusters is significantly enriched for DESeq2-significant genes and one is significant for DEXSeq-significant genes.
 
 ```{r}
 target_genes_DESeq95587 <- get_target_genes(enrich_all_95587, 
@@ -456,6 +456,14 @@ GSE95587_fgsea_joint <- run_fgsea(
 ```
 
 ```{r}
+sig_pathways_GSE95587_deseq2 <- GSE95587_fgsea_deseq2[GSE95587_fgsea_deseq2$padj < 0.05]$pathway
+
+sig_pathways_GSE95587_dexseq <- GSE95587_fgsea_dexseq[GSE95587_fgsea_dexseq$padj < 0.05]$pathway
+
+sig_pathways_GSE95587_joint <- GSE95587_fgsea_joint[GSE95587_fgsea_joint$padj < 0.05]$pathway
+```
+
+```{r}
 # Venn: GSE95587
 draw_venn_block(
   sig_sets_1 = GSE95587_fgsea_deseq2[GSE95587_fgsea_deseq2$padj < 0.05]$pathway,
@@ -536,11 +544,7 @@ plot_cluster_enrichment(enrich_all_joint,
 
 ### ORA
 
-There are no significantly enriched clusters for either of the dataset. The most significant result from both datasets will be analyzed:
-
--   GSE173955: p-value=0.113
-
--   GSE95587: p-value=0.137
+There is one significantly enriched cluster for GSE95587-significant genes. There are no significantly enriched clusters for GSE173955-significant genes - the most significantly enriched cluster will be analyzed (p-value=0.381)
 
 ```{r}
 target_genes_GSE173955 <- get_target_genes(enrich_all_joint, 
@@ -628,6 +632,21 @@ datasets_fgsea_joint <- run_fgsea(
 
 ```{r}
 sig_pathways_datasets_joint <- datasets_fgsea_joint[datasets_fgsea_joint$padj < 0.05]$pathway
+```
+
+```{r}
+# Finding pathways that are uniquely significant after integration
+sig_before_int_joined <- unique(c(sig_pathways_GSE173955_joint,
+                                  sig_pathways_GSE95587_joint))
+
+unique_after_int_joined <- setdiff(sig_pathways_datasets_joint, 
+                                   sig_before_int_joined)
+
+datasets_joint_uniq_most_sig <- datasets_fgsea_joint |>
+  filter(pathway %in% unique_after_int_joined) |>
+  slice_min(padj, n=20)
+
+datasets_joint_uniq_most_sig
 ```
 
 ```{r}
